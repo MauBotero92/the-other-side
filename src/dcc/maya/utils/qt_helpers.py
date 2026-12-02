@@ -4,7 +4,7 @@
 #
 # -------------------------------------
 
-pass
+from TOS_Pipeline.src.dcc.maya.utils.qt_compat import wdg
 
 # -------------------------------------------
 #
@@ -108,3 +108,64 @@ def mbr_helper_fill_file_list(files_list, file_widget):
         file_widget.setEnabled(True)
         file_widget.addItems(files_list)
 
+'''
+PURPOSE:        Simplifies message box creation and allows user to choose between different message types
+PROCEDURE:      > Creates QMessageBox and set the window and text of the message
+                > If type is question, set the icon to question. If type is critical, set the icon to critical. 
+                If type is information, set the icon to information. Else, return to break the flow
+ASSUMPTIONS:    None
+'''
+def mbr_helper_message_box(title, text, type='question', options=False, roles=[]):
+
+    msg = wdg.QMessageBox()
+    msg.setWindowTitle(title)
+    msg.setText(text)
+
+    # Set Icon of MessageBox
+    if type == 'question':
+        msg.setIcon(wdg.QMessageBox.Question)
+    elif type == 'warning':
+        msg.setIcon(wdg.QMessageBox.Warning)
+    elif type == 'critical':
+        msg.setIcon(wdg.QMessageBox.Critical)
+    elif type == 'information':
+        msg.setIcon(wdg.QMessageBox.Information)
+    else:
+        return 'Not Valid'
+
+    if options:
+        # Empty list for buttons
+        actions = []
+
+        # Fills up actions list
+        if roles:
+            for role in roles:
+
+                # Default Roles
+                if role == 'Yes':
+                    msg_accept_btn = msg.addButton('Yes', wdg.QMessageBox.YesRole)
+                    actions.append(msg_accept_btn)
+
+                elif role == 'No':
+                    msg_decline_btn = msg.addButton('No', wdg.QMessageBox.NoRole)
+                    actions.append(msg_decline_btn)
+
+                elif role == 'Accept':
+                    msg_accept_btn = msg.addButton('Accept', wdg.QMessageBox.AcceptRole)
+                    actions.append(msg_accept_btn)
+
+                elif role == 'Cancel':
+                    msg_decline_btn = msg.addButton('Cancel', wdg.QMessageBox.RejectRole)
+                    actions.append(msg_decline_btn)
+
+                elif role == 'Save':
+                    msg_accept_btn = msg.addButton('Save', wdg.QMessageBox.AcceptRole)
+                    actions.append(msg_accept_btn)
+
+                elif role == "Don't Save":
+                    msg_decline_btn = msg.addButton("Don't Save", wdg.QMessageBox.DestructiveRole)
+                    actions.append(msg_decline_btn)
+
+        return msg, actions
+
+    return msg

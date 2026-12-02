@@ -6,6 +6,7 @@
 
 import maya.cmds as cmds
 import maya.mel as mel
+import os
 
 # -------------------------------------
 #
@@ -211,3 +212,30 @@ def mbr_util_reopen_cur_file():
         cmds.file(cur_file, open=True, force=True)
     else:
         return
+
+'''
+PURPOSE:        Get the scene full path, scene file name, and scene folder path
+PROCEDURE:      > Store scene file path, scene base name, and scene folder path in different variables
+                > Return the three variables
+ASSUMPTIONS:    None
+'''
+def mbr_util_get_scene_paths():
+
+    scene_full_name = cmds.file(q=True, sceneName=True)
+    scene_file_name = os.path.basename(scene_full_name)
+    scene_path_name = os.path.dirname(scene_full_name)
+
+    return scene_full_name, scene_file_name, scene_path_name
+
+'''
+PURPOSE:        Save the current scene as a new scene in the defined path
+PROCEDURE:      > Force save current scene in current path
+                > Rename current scene with new path
+                > Force save current scene with new path
+ASSUMPTIONS:
+'''
+def mbr_util_save_new_scene(scene_path):
+
+    cmds.file(save=True, force=True, type='mayaAscii')
+    cmds.file(rename=scene_path)
+    cmds.file(save=True, force=True, type='mayaAscii')
