@@ -232,10 +232,23 @@ PURPOSE:        Save the current scene as a new scene in the defined path
 PROCEDURE:      > Force save current scene in current path
                 > Rename current scene with new path
                 > Force save current scene with new path
-ASSUMPTIONS:
+ASSUMPTIONS:    None
 '''
-def mbr_util_save_new_scene(scene_path):
+def mbr_util_save_new_scene(scene_path, replace=True):
 
-    cmds.file(save=True, force=True, type='mayaAscii')
-    cmds.file(rename=scene_path)
-    cmds.file(save=True, force=True, type='mayaAscii')
+    if replace:
+        cmds.file(save=True, force=True, type='mayaAscii')
+        cmds.file(rename=scene_path)
+        cmds.file(save=True, force=True, type='mayaAscii')
+
+    else:
+        scene_full_name = cmds.file(q=True, sceneName=True)
+
+        # Save new scene and replace
+        cmds.file(save=True, force=True, type='mayaAscii')
+        cmds.file(rename=scene_path)
+        cmds.file(save=True, force=True, type='mayaAscii')
+
+        # Come back to old scene
+        cmds.file(rename=scene_full_name)
+        cmds.file(save=True, force=True, type='mayaAscii')

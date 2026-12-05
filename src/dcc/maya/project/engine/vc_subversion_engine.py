@@ -1,3 +1,15 @@
+# ---------------------------------------------------------------------------------------
+#
+#       TOS Pipeline - Subversion Up Engine
+#
+#       Author:     Mauricio Botero
+#       Contact:    mauthorn@gmail.com
+#
+#       Description:
+#       Subversions up the current Maya scene following the TOS naming conventions
+#
+# ---------------------------------------------------------------------------------------
+
 # -------------------------------------
 #
 #       Import Modules
@@ -109,14 +121,14 @@ def mbr_egn_validate_subversion_scene_name(scene_file):
 '''
 PURPOSE:        Subversions up the current file.
 PROCEDURE:      > Try block to allow raising custom errors declared on the validate function.
-                > Get the scene path and file names.
+                > Get the scene path, file, and dir names.
                 > Validate the scene with the naming rules.
                 > Isolate the subversion int as str.
                 > Execute the subversion up logic to store the new path and subversion number on variables.
                 > While the new path exists, execute the subversion up logic until the path doesn't exists.
                 > If some of the rules are broken, execute the corresponding error.
                 > Execute the save scene command with the new path name.
-ASSUMPTIONS:
+ASSUMPTIONS:    None
 '''
 def mbr_egn_subversion_up_scene():
 
@@ -132,15 +144,17 @@ def mbr_egn_subversion_up_scene():
         sv_first_str, sv_second_str = mbr_egn_isolate_subversion_digits(scene_file)
 
         # Subversions up
-        path_new, scene_file_sv_new = mbr_egn_subversion_up_logic(scene_file, scene_dir, sv_first_str, sv_second_str)
+        path_new, sv_new = mbr_egn_subversion_up_logic(scene_file, scene_dir, sv_first_str, sv_second_str)
 
+        # Checks if the new subversion already exists
         while os.path.exists(path_new):
-            # Isolate version digits in separate variables
-            sv_first_str = scene_file_sv_new[0]
-            sv_second_str = scene_file_sv_new[1]
 
-            # Checks if the new subversion already exists
-            path_new, scene_file_sv_new = mbr_egn_subversion_up_logic(scene_file, scene_dir, sv_first_str, sv_second_str)
+            # Isolate subversion digits in separate variables
+            sv_first_str = sv_new[0]
+            sv_second_str = sv_new[1]
+
+            # Subversion up scene path
+            path_new, sv_new = mbr_egn_subversion_up_logic(scene_file, scene_dir, sv_first_str, sv_second_str)
 
     except ValueError as rule_error:
         error_msg = mbr_helper_message_box(
