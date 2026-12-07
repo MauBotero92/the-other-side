@@ -80,6 +80,6 @@ sys.path.append(tos_scripts_path)
 #
 # -------------------------------------
 
-import TOS_Pipeline.src.dcc.maya.project.engine.version_control_engine as vc
-importlib.reload(vc)
-vc.mbr_egn_publish_scene()
+import TOS_Pipeline.src.dcc.maya.project.engine.vc_publish_engine as ps
+importlib.reload(ps)
+ps.mbr_egn_publish_scene()

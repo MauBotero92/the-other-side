@@ -143,9 +143,11 @@ def mbr_egn_validate_version_scene_name(scene_file):
 # -------------------------------------------
 
 '''
-PURPOSE:
-PROCEDURE:
-ASSUMPTIONS:
+PURPOSE:        Version Up error message that the user sees in Maya if encounters a filter barrier.
+PROCEDURE:      > Use the helper_message_box function to create a critical error passing on a message variable, then
+                store it in a variable.
+                > Execute the message.
+ASSUMPTIONS:    The user wants to execute a critical error.
 '''
 def mbr_egn_version_error_message(message):
 

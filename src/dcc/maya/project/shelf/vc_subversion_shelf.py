@@ -80,6 +80,6 @@ sys.path.append(tos_scripts_path)
 #
 # -------------------------------------
 
-import TOS_Pipeline.src.dcc.maya.project.engine.version_control_engine as vc
-importlib.reload(vc)
-vc.mbr_egn_subversion_up_scene()
+import TOS_Pipeline.src.dcc.maya.project.engine.vc_subversion_engine as su
+importlib.reload(su)
+su.mbr_egn_subversion_up_scene()

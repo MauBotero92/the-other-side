@@ -34,7 +34,8 @@ __all__ = [
 
 # -------------------------------------------
 #
-#       Low Level Functions
+#       Low Level Functions:
+#       Subversion Up
 #
 # -------------------------------------------
 
@@ -114,6 +115,29 @@ def mbr_egn_validate_subversion_scene_name(scene_file):
 
 # -------------------------------------------
 #
+#       Low Level Functions:
+#       Messages to User
+#
+# -------------------------------------------
+
+'''
+PURPOSE:        Subversion Up error message that the user sees in Maya if encounters a filter barrier.
+PROCEDURE:      > Use the helper_message_box function to create a critical error passing on a message variable, then
+                store it in a variable.
+                > Execute the message.
+ASSUMPTIONS:    The user wants to execute a critical error.
+'''
+def mbr_egn_subversion_error_message(message):
+
+    error_msg = mbr_helper_message_box(
+        'Error',
+        message,
+        type='critical',
+    )
+    error_msg.exec()
+
+# -------------------------------------------
+#
 #       Engine Functions
 #
 # -------------------------------------------
@@ -157,12 +181,7 @@ def mbr_egn_subversion_up_scene():
             path_new, sv_new = mbr_egn_subversion_up_logic(scene_file, scene_dir, sv_first_str, sv_second_str)
 
     except ValueError as rule_error:
-        error_msg = mbr_helper_message_box(
-            'Error',
-            str(rule_error),
-            type='critical',
-        )
-        error_msg.exec()
+        mbr_egn_subversion_error_message(rule_error)
         return
 
     # Save the scene with the new name
