@@ -1,3 +1,15 @@
+# ---------------------------------------------------------------------------------------
+#
+#       TOS Pipeline - Scene Manager UI
+#
+#       Author:     Mauricio Botero
+#       Contact:    mauthorn@gmail.com
+#
+#       Description:
+#       Load Scenes from the TOS root folder
+#
+# ---------------------------------------------------------------------------------------
+
 # -------------------------------------
 #
 #       Import Modules
@@ -24,7 +36,7 @@ import maya.cmds as cmds
 # -------------------------------------
 
 MAIN_WINDOW = None
-__VERSION__ = '4.0'
+__VERSION__ = '5.0'
 
 # -------------------------------------
 #
@@ -37,8 +49,21 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
     def __init__(self, parent=None):
         super(tos_scene_manager_window, self).__init__(parent,
                                                        title=f"TOS Scene Manager {__VERSION__}",
-                                                       width=700,
-                                                       height=820)
+                                                       width=930,
+                                                       height=1010)
+
+        # -------------------------------------
+        #
+        #       Menu Bar
+        #
+        # -------------------------------------
+
+        menubar = self.menuBar()
+
+        settings_menu = menubar.addMenu('Settings')
+
+        settings_action_modify_paths = gui.QAction('Modify Paths', self)
+        settings_menu.addAction(settings_action_modify_paths)
 
         # -------------------------------------
         #
@@ -46,28 +71,54 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         #
         # -------------------------------------
 
-        self.title_frame = None
-        self.title_label = None
-        self.project_frame = None
-        self.project_label = None
-
-        self.wks_read_le = None
+        self.wks_grp = None
+        self.wks_le = None
         self.set_project_btn = None
 
-        self.sequence_combo = None
-        self.stage_combo = None
-        self.shot_number_combo = None
-        self.lvl_combos = None
+        self.sequence_label = None
+        self.sequence_filter_label = None
+        self.sequence_filter_le = None
+        self.sequence_list = None
 
-        self.file_list = None
+        self.shot_number_label = None
+        self.shot_number_filter_label = None
+        self.shot_number_filter_le = None
+        self.shot_number_list = None
+
+        self.department_label = None
+        self.department_layout_radio_btn = None
+        self.department_anim_radio_btn = None
+        self.department_lighting_radio_btn = None
+        self.department_btn_grp = None
+        self.department_list = None
 
         self.thumbnail_label = None
-        self.metadata_date_label = None
-        self.metadata_frame_range_label = None
-        self.metadata_artist_label = None
-        self.metadata_size_label = None
 
+        self.metadata_main_grp = None
+        self.metadata_last_saved_label = None
+        self.metadata_frame_range_label = None
+        self.metadata_file_size_label = None
+        self.metadata_artist_label = None
+
+        self.metadata_notes_grp = None
+        self.metadata_notes_label = None
+
+        self.version_up_btn = None
+        self.subversion_up_btn = None
+        self.move_selected_to_old_btn = None
+        self.open_directory_btn = None
+        self.shot_creator_btn = None
         self.load_btn = None
+
+        self.menu_sequences_path_le = None
+        self.menu_shots_path_le = None
+        self.menu_department_1_path_le = None
+        self.menu_department_2_path_le = None
+        self.menu_department_1_path_le = None
+
+        self.menu_department_1_short_name_le = None
+        self.menu_department_2_short_name_le = None
+        self.menu_department_3_short_name_le = None
 
         # -------------------------------------
         #
@@ -85,33 +136,29 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
 
         # Current workspace variable
         if self.sequences_path:
-            self.current_wks = cmds.workspace(q=True, rd=True)
+            self.cur_wks = cmds.workspace(q=True, rd=True)
         else:
-            self.current_wks = 'Project is not set'
+            self.cur_wks = 'Project is not set'
 
-        # Combos first click variables
-        self.sequence_first_click = True
-        self.shot_number_first_click = True
-        self.stage_first_click = True
+        # Signals Variables
+        self.sequence_text = None
+        self.sequence_list_path = None
 
-        # Init Variables
-        self.current_file = None
+        self.shot_number_text = None
+        self.shot_number_list_path = None
 
-        self.sequence_text, self.shot_number_text, self.stage_text = None, None, None
-        self.sequence_dir, self.shot_number_dir, self.stage_dir = None, None, None
+        self.department_text = None
+        self.department_list_path = None
 
-        self.project_wks = None
-        self.sequences_list_initial = None
-        self.current_sequence = None
-        self.shot_number_list_initial = None
-        self.shot_number_list_sorted = None
-        self.shot_number_list = None
-        self.current_shot_number = None
-        self.current_stage = None
-        self.stages_list_initial = None
-        self.stages_list_filtered = None
-        self.stages_list = None
-        # self.current_file = None
+        # -------------------------------------
+        #
+        #       Class Styles
+        #
+        # -------------------------------------
+
+        self.sequence_text_style = "QListWidget {font-size: 14px; font-weight: bold;}"
+        self.shot_number_text_style = "QListWidget {font-size: 14px; font-weight: bold;}"
+        self.department_text_style = "QListWidget {font-size: 14px; font-weight: bold; font-style: italic;}"
 
         # -------------------------------------
         #
@@ -120,6 +167,7 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         # -------------------------------------
 
         self.build_ui()
+        self.setFocus()
 
     # -------------------------------------
     #
@@ -131,86 +179,96 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
 
         # -------------------------------------
         #
-        #       Title Widgets
+        #       Set Project Widgets
         #
         # -------------------------------------
 
-        # Title Frame
-        self.title_frame = wdg.QFrame()
-        self.title_frame.setStyleSheet(self.title_frame_style)
+        self.wks_le = wdg.QLineEdit()
+        self.wks_le.setText(self.cur_wks)
+        self.wks_le.setStyleSheet(self.wks_read_style)
+        self.wks_le.setFixedHeight(self.wks_height)
+        self.wks_le.setEnabled(False)
 
-        # Title Label
-        self.title_label = wdg.QLabel('Scene Manager')
-        self.title_label.setStyleSheet(self.title_label_style)
-        self.title_label.setAlignment(core.Qt.AlignCenter)
-
-        # The Other Side Frame
-        self.project_frame = wdg.QFrame()
-        self.project_frame.setStyleSheet(self.project_frame_style)
-
-        # The Other Side Label
-        self.project_label = wdg.QLabel('The Other Side')
-        self.project_label.setStyleSheet(self.project_label_style)
-        self.project_label.setAlignment(core.Qt.AlignCenter)
-
-        # -------------------------------------
-        #
-        #       Upper Widgets
-        #
-        # -------------------------------------
-
-        # Workspace LineEdit
-        self.wks_read_le = wdg.QLineEdit(self.current_wks)
-        self.wks_read_le.setStyleSheet(self.wks_read_style)
-        self.wks_read_le.setSizePolicy(wdg.QSizePolicy.Expanding, wdg.QSizePolicy.Fixed)
-        self.wks_read_le.setFixedHeight(self.wks_height)
-        self.wks_read_le.setEnabled(False)
-
-        # Set Project Button
         self.set_project_btn = wdg.QPushButton('Set')
         self.set_project_btn.setFixedWidth(35)
         self.set_project_btn.setFixedHeight(self.wks_height)
 
-        # Sequence Combo Box
-        self.sequence_combo = wdg.QComboBox()
-        self.sequence_combo.setSizePolicy(wdg.QSizePolicy.Expanding, wdg.QSizePolicy.Fixed)
-        # self.sequence_combo.addItems(self.sequences_list)
-
-        # Shot Number Combo Box
-        self.shot_number_combo = wdg.QComboBox()
-        self.shot_number_combo.setSizePolicy(wdg.QSizePolicy.Expanding, wdg.QSizePolicy.Fixed)
-        self.shot_number_combo.setEnabled(False)
-
-        # Stage Combo Box
-        self.stage_combo = wdg.QComboBox()
-        self.stage_combo.setSizePolicy(wdg.QSizePolicy.Expanding, wdg.QSizePolicy.Fixed)
-        self.stage_combo.setEnabled(False)
-
-        # Combos List
-        self.lvl_combos = [self.sequence_combo, self.shot_number_combo, self.stage_combo]
-
         # -------------------------------------
         #
-        #       Middle Widgets
+        #       Sequence Widgets
         #
         # -------------------------------------
 
-        # File Combo Box
-        self.file_list = wdg.QListWidget()
-        self.file_list.setEnabled(False)
+        self.sequence_label = wdg.QLabel('Sequence')
+
+        self.sequence_filter_label = wdg.QLabel('Filter')
+
+        self.sequence_filter_le = wdg.QLineEdit()
+        self.sequence_filter_le.setFixedWidth(120)
+
+        self.sequence_list = wdg.QListWidget()
+        self.sequence_list.setFixedWidth(150)
+        self.sequence_list.setFixedHeight(500)
+        self.sequence_list.setStyleSheet(self.sequence_text_style)
 
         # -------------------------------------
         #
-        #       Right Widgets
+        #       Shot Number Widgets
         #
         # -------------------------------------
 
-        # Thumbnail Label
-        self.thumbnail_label = wdg.QLabel()
+        self.shot_number_label = wdg.QLabel('Shot Number')
+
+        self.shot_number_filter_label = wdg.QLabel('Filter')
+
+        self.shot_number_filter_le = wdg.QLineEdit()
+        self.shot_number_filter_le.setFixedWidth(120)
+
+        self.shot_number_list = wdg.QListWidget()
+        self.shot_number_list.setFixedWidth(150)
+        self.shot_number_list.setFixedHeight(500)
+        self.shot_number_list.setStyleSheet(self.shot_number_text_style)
+
+        # -------------------------------------
+        #
+        #       Shot Number Widgets
+        #
+        # -------------------------------------
+
+        self.department_label = wdg.QLabel('Department')
+
+        self.department_layout_radio_btn = wdg.QRadioButton('Layout')
+        self.department_layout_radio_btn.setChecked(True)
+
+        self.department_anim_radio_btn = wdg.QRadioButton('Animation')
+
+        self.department_lighting_radio_btn = wdg.QRadioButton('Lighting')
+
+        self.department_btn_grp = wdg.QButtonGroup(self)
+        self.department_btn_grp.addButton(self.department_layout_radio_btn)
+        self.department_btn_grp.addButton(self.department_anim_radio_btn)
+        self.department_btn_grp.addButton(self.department_lighting_radio_btn)
+
+        self.department_list = wdg.QListWidget()
+        self.department_list.setFixedHeight(500)
+        self.department_list.setStyleSheet(self.department_text_style)
+
+        # -------------------------------------
+        #
+        #       Thumbnail Widget
+        #
+        # -------------------------------------
+
+        self.thumbnail_label = wdg.QLabel('Thumbnail')
         self.thumbnail_label.setFixedSize(275, 275)
-        self.thumbnail_label.setStyleSheet("background-color: black;")
-        self.thumbnail_label.setAlignment(core.Qt.AlignCenter)
+        self.thumbnail_label.setStyleSheet("background-color: #2b2b2b;")
         self.thumbnail_label.setScaledContents(False)
+
+        thumbnail_icon_maya = gui.QPixmap(':/help.png')
+        thumbnail_pix_scaled = thumbnail_icon_maya.scaled(
+            25, 25, core.Qt.KeepAspectRatio, core.Qt.SmoothTransformation)
+        self.thumbnail_label.setPixmap(thumbnail_pix_scaled)
+        self.thumbnail_label.setAlignment(core.Qt.AlignCenter)
 
         # -------------------------------------
         #
@@ -218,29 +276,56 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         #
         # -------------------------------------
 
-        # Metadata Date Label
-        self.metadata_date_label = wdg.QLabel('')
+        self.metadata_last_saved_label = wdg.QLabel('')
 
-        # Metadata Frame Range Label
         self.metadata_frame_range_label = wdg.QLabel('')
 
-        # Metadata Artist Label
+        self.metadata_file_size_label = wdg.QLabel('')
+
         self.metadata_artist_label = wdg.QLabel('')
 
-        # Metadata File Size Label
-        self.metadata_size_label = wdg.QLabel('')
+        self.metadata_notes_label = wdg.QLabel('')
 
         # -------------------------------------
         #
-        #       Bottom Widgets
+        #       Extra and Load Buttons
         #
         # -------------------------------------
 
-        # Load Button
+        self.version_up_btn = wdg.QPushButton('Version Up')
+        self.version_up_btn.setStyleSheet(self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.version_up_btn.setEnabled(False)
+        self.version_up_btn.setFixedHeight(40)
+        self.version_up_btn.setFixedWidth(130)
+
+        self.subversion_up_btn = wdg.QPushButton('Subversion Up')
+        self.subversion_up_btn.setStyleSheet(self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.subversion_up_btn.setEnabled(False)
+        self.subversion_up_btn.setFixedHeight(40)
+        self.subversion_up_btn.setFixedWidth(130)
+
+        self.move_selected_to_old_btn = wdg.QPushButton('Move Selected to _old Folder')
+        self.move_selected_to_old_btn.setStyleSheet(self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.move_selected_to_old_btn.setEnabled(False)
+        self.move_selected_to_old_btn.setFixedHeight(40)
+        self.move_selected_to_old_btn.setFixedWidth(270)
+
+        self.open_directory_btn = wdg.QPushButton('Open Scene Directory')
+        self.open_directory_btn.setStyleSheet(self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.open_directory_btn.setEnabled(False)
+        self.open_directory_btn.setFixedHeight(40)
+        self.open_directory_btn.setFixedWidth(270)
+
+        self.shot_creator_btn = wdg.QPushButton('Open Shot Creator')
+        self.shot_creator_btn.setStyleSheet(self.btn_small_enabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.shot_creator_btn.setFixedHeight(40)
+        self.shot_creator_btn.setFixedWidth(270)
+
         self.load_btn = wdg.QPushButton('LOAD SCENE')
-        self.load_btn.setStyleSheet(self.btn_enabled_style)
+        self.load_btn.setStyleSheet(self.btn_disabled_style.replace('font-size: 30px', 'font-size: 35px'))
+        self.load_btn.setEnabled(False)
+        self.load_btn.setFixedHeight(90)
         self.load_btn.setFixedWidth(270)
-        self.load_btn.setFixedHeight(130)
 
     # -------------------------------------
     #
@@ -250,235 +335,258 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
 
     def create_layout(self):
 
-        # -------------------------------------
+        # ---------------------------------------------------------
         #
         #       Central Widget
         #
-        # -------------------------------------
+        # ---------------------------------------------------------
 
         central_wdg = wdg.QWidget()
         self.setCentralWidget(central_wdg)
 
-        # -------------------------------------
+        # -----------------------------------------------
         #
         #       Main Layout
         #
-        # -------------------------------------
+        # -----------------------------------------------
 
         main_lyt = wdg.QVBoxLayout(central_wdg)
-        main_lyt.setAlignment(core.Qt.AlignTop)
-        main_lyt.setContentsMargins(40,30,40,0)
 
-        sub_main_lyt = wdg.QHBoxLayout()
-        sub_main_lyt.setAlignment(core.Qt.AlignTop)
+        sub_main_top_lyt = wdg.QHBoxLayout()
+        sub_main_top_lyt.setContentsMargins(10,10,10,0)
 
-        sub_main_left_lyt = wdg.QVBoxLayout()
-        sub_main_left_lyt.setAlignment(core.Qt.AlignTop)
-        sub_main_left_lyt.setContentsMargins(0,0,0,0)
+        sub_main_mid_lyt = wdg.QHBoxLayout()
+        sub_main_mid_lyt.setContentsMargins(10,10,10,0)
 
-        sub_main_right_lyt = wdg.QVBoxLayout()
-        sub_main_right_lyt.setAlignment(core.Qt.AlignTop)
-        sub_main_right_lyt.setContentsMargins(20,40,0,0)
+        sub_main_bottom_lyt = wdg.QHBoxLayout()
+        sub_main_bottom_lyt.setContentsMargins(10,10,10,0)
 
-        # Thumbnail Layout
-        thumbnail_lyt = wdg.QVBoxLayout()
-        thumbnail_lyt.setAlignment(core.Qt.AlignTop)
-
-        # -------------------------------------
+        # -----------------------------------------------
         #
-        #       Main Layout Sections
+        #       Workspace Layout Sections
         #
-        # -------------------------------------
+        # -----------------------------------------------
 
-        # Title Layout
-        title_frame_lyt = wdg.QVBoxLayout()
-
-        title_lyt = wdg.QVBoxLayout(self.title_frame)
-        title_lyt.setAlignment(core.Qt.AlignCenter)
-
-        project_frame_lyt = wdg.QVBoxLayout()
-
-        project_lyt = wdg.QVBoxLayout(self.project_frame)
-        project_lyt.setAlignment(core.Qt.AlignCenter)
-
-        # Top Layout
-        top_lyt = wdg.QVBoxLayout()
-        top_lyt.setContentsMargins(0, 20, 0, 0)
-
-        # Upper Layout
-        upper_lyt = wdg.QVBoxLayout()
-
-        # Middle Layout
-        middle_lyt = wdg.QVBoxLayout()
-        middle_lyt.setContentsMargins(0, 0, 0, 20)
-
-        # Bottom Layout
-        bottom_lyt = wdg.QVBoxLayout()
-        bottom_lyt.setContentsMargins(0, 20, 0, 0)
-
-        # -------------------------------------
-        #
-        #       Top Layout Sections
-        #
-        # -------------------------------------
-
-        # Set Project Group Box
-        set_project_grp, set_project_lyt = self.group_widget(
+        self.wks_grp, wks_lyt = self.group_widget(
             title='Workspace',
             layout=wdg.QHBoxLayout,
             margins=(10,15,10,15),
             alignment=core.Qt.AlignLeft
         )
 
-        # Sequence Layout
-        sequence_lyt = wdg.QHBoxLayout()
+        # -----------------------------------------------
+        #
+        #       Sub Main Mid Layout Sections
+        #
+        # -----------------------------------------------
 
-        # Shot Number Layout
-        shot_number_lyt = wdg.QHBoxLayout()
+        sequence_lyt = wdg.QVBoxLayout()
+        sequence_lyt.setContentsMargins(0,0,0,0)
 
-        # Stage Layout
-        stage_lyt = wdg.QHBoxLayout()
+        shot_number_lyt = wdg.QVBoxLayout()
+        shot_number_lyt.setContentsMargins(4,0,0,0)
 
-        # Scene Selection Group Box
-        scene_selection_grp, scene_selection_lyt = self.group_widget(
-            title='Scene Selection',
-            layout=wdg.QFormLayout,
-            margins=(10,15,10,15),
-            alignment=core.Qt.AlignLeft
-        )
-
-        # Scene Selection Group Rows
-        scene_selection_lyt.addRow('Sequence     ', sequence_lyt)
-        scene_selection_lyt.addRow('Shot Number     ', shot_number_lyt)
-        scene_selection_lyt.addRow('Stage     ', stage_lyt)
+        department_lyt = wdg.QVBoxLayout()
+        department_lyt.setContentsMargins(4,0,0,0)
 
         # -------------------------------------
         #
-        #       Middle Layout Sections
+        #       Sequence Layout Sections
         #
         # -------------------------------------
 
-        # File Selection Layout
-        file_lyt = wdg.QHBoxLayout()
+        sequence_label_lyt = wdg.QHBoxLayout()
 
-        # File Selection Group
-        file_selection_grp, file_selection_lyt = self.group_widget(
-            title='File Selection',
-            layout=wdg.QFormLayout,
-            margins=(10,15,10,15),
-            height=370
-        )
+        sequence_filter_lyt = wdg.QHBoxLayout()
 
-        # File Selection Group Rows
-        file_selection_lyt.addRow(file_lyt)
+        sequence_list_lyt = wdg.QVBoxLayout()
 
         # -------------------------------------
         #
-        #       Bottom Layout Sections
+        #       Shot Number Layout Sections
         #
         # -------------------------------------
 
-        # Load Button
-        load_lyt = wdg.QHBoxLayout()
-        load_lyt.setAlignment(core.Qt.AlignCenter)
-        load_lyt.setContentsMargins(0,0,0,0)
+        shot_number_label_lyt = wdg.QHBoxLayout()
+
+        shot_number_filter_lyt = wdg.QHBoxLayout()
+
+        shot_number_list_lyt = wdg.QVBoxLayout()
 
         # -------------------------------------
         #
-        #       Metadata Group Box
+        #       Department Layout Sections
         #
         # -------------------------------------
 
-        # Metadata Layout Rows
-        metadata_date_lyt = wdg.QHBoxLayout()
-        metadata_frame_range_lyt = wdg.QHBoxLayout()
-        metadata_artist_lyt = wdg.QHBoxLayout()
-        metadata_size_lyt = wdg.QHBoxLayout()
+        department_label_lyt = wdg.QHBoxLayout()
 
-        # Metadata Group
-        metadata_grp, metadata_lyt = self.group_widget(
+        department_radio_btn_lyt = wdg.QHBoxLayout()
+        department_radio_btn_lyt.setAlignment(core.Qt.AlignLeft)
+
+        department_list_lyt = wdg.QVBoxLayout()
+
+        # -----------------------------------------------
+        #
+        #       Sub Main Bottom Layout Sections
+        #
+        # -----------------------------------------------
+
+        thumbnail_lyt = wdg.QVBoxLayout()
+
+        metadata_lyt = wdg.QVBoxLayout()
+
+        extra_and_load_lyt = wdg.QVBoxLayout()
+
+        # -------------------------------------
+        #
+        #       Metadata Layout Sections
+        #
+        # -------------------------------------
+
+        # Metadata Main Group
+        self.metadata_main_grp, metadata_main_lyt = self.group_widget(
             title='Metadata',
             layout=wdg.QFormLayout,
-            margins=(10,15,10,15)
+            margins=(10,10,0,0),
+            height=120
+        )
+        metadata_main_lyt.setLabelAlignment(core.Qt.AlignRight)
+
+
+        metadata_last_saved_lyt = wdg.QHBoxLayout()
+        metadata_frame_range_lyt = wdg.QHBoxLayout()
+        metadata_file_size_lyt = wdg.QHBoxLayout()
+        metadata_artist_lyt = wdg.QHBoxLayout()
+
+        metadata_main_lyt.addRow('Last Saved     ', metadata_last_saved_lyt)
+        metadata_main_lyt.addRow('Frame Range     ', metadata_frame_range_lyt)
+        metadata_main_lyt.addRow('File Size     ', metadata_file_size_lyt)
+        metadata_main_lyt.addRow('Artist     ', metadata_artist_lyt)
+
+        # Metadata Notes Group
+        self.metadata_notes_grp, metadata_notes_lyt = self.group_widget(
+            title='Notes',
+            layout=wdg.QHBoxLayout
         )
 
-        # Metadata Group Rows
-        metadata_lyt.addRow('Last Saved:   ', metadata_date_lyt)
-        metadata_lyt.addRow('Frame Range:   ', metadata_frame_range_lyt)
-        metadata_lyt.addRow('Artist:     ', metadata_artist_lyt)
-        metadata_lyt.addRow('File Size:     ', metadata_size_lyt)
-
         # -------------------------------------
+        #
+        #       Extra and Load Layout Sections
+        #
+        # -------------------------------------
+
+        versioning_lyt = wdg.QHBoxLayout()
+
+        open_directory_lyt = wdg.QHBoxLayout()
+
+        move_selection_to_old_lyt = wdg.QHBoxLayout()
+
+        shot_creator_lyt = wdg.QHBoxLayout()
+
+        load_btn_lyt = wdg.QHBoxLayout()
+
+        # ---------------------------------------------------------
         #
         #       Layout Arrangement
         #
-        # -------------------------------------
+        # ---------------------------------------------------------
 
         # Main Layout
-        main_lyt.addLayout(title_frame_lyt)
-        main_lyt.addLayout(project_frame_lyt)
-        main_lyt.addLayout(sub_main_lyt)
+        main_lyt.addLayout(sub_main_top_lyt)
+        main_lyt.addLayout(sub_main_mid_lyt)
+        main_lyt.addLayout(sub_main_bottom_lyt)
+        main_lyt.addStretch(1)
 
-        # Sub Main Layout
-        sub_main_lyt.addLayout(sub_main_left_lyt)
-        sub_main_lyt.addLayout(sub_main_right_lyt)
+        # Sub Main Top Layout
+        sub_main_top_lyt.addWidget(self.wks_grp)
 
-        # Sub Main Left Layout
-        sub_main_left_lyt.addLayout(top_lyt)
-        sub_main_left_lyt.addLayout(upper_lyt)
-        sub_main_left_lyt.addLayout(middle_lyt)
-        sub_main_left_lyt.addStretch(1)
+        # Sub Main Mid Layout
+        sub_main_mid_lyt.addLayout(sequence_lyt, 0)
+        sub_main_mid_lyt.addLayout(shot_number_lyt, 0)
+        sub_main_mid_lyt.addLayout(department_lyt, 1)
 
-        # Sub Main Right Layout
-        sub_main_right_lyt.addLayout(thumbnail_lyt)
-        sub_main_right_lyt.addWidget(metadata_grp)
-        sub_main_right_lyt.addLayout(bottom_lyt)
+        # Sub Main Bottom Layout
+        sub_main_bottom_lyt.addLayout(thumbnail_lyt)
+        sub_main_bottom_lyt.addLayout(metadata_lyt)
+        sub_main_bottom_lyt.addLayout(extra_and_load_lyt)
 
-        # Upper Layout
-        top_lyt.addWidget(set_project_grp)
-        upper_lyt.addWidget(scene_selection_grp)
+        # Sequence Layout
+        sequence_lyt.addLayout(sequence_label_lyt)
+        sequence_lyt.addLayout(sequence_filter_lyt)
+        sequence_lyt.addLayout(sequence_list_lyt)
+        sequence_lyt.addStretch(1)
 
-        # Middle Layout
-        middle_lyt.addWidget(file_selection_grp)
+        # Shot Number Layout
+        shot_number_lyt.addLayout(shot_number_label_lyt)
+        shot_number_lyt.addLayout(shot_number_filter_lyt)
+        shot_number_lyt.addLayout(shot_number_list_lyt)
+        shot_number_lyt.addStretch(1)
 
-        # Bottom Layout
-        bottom_lyt.addLayout(load_lyt)
+        # Department Layout
+        department_lyt.addLayout(department_label_lyt)
+        department_lyt.addLayout(department_radio_btn_lyt)
+        department_lyt.addLayout(department_list_lyt)
+        department_lyt.addStretch(1)
 
-        # -------------------------------------
+        # Metadata Layout
+        metadata_lyt.addWidget(self.metadata_main_grp)
+        metadata_lyt.addWidget(self.metadata_notes_grp)
+
+        # Extra and Load Layout
+        extra_and_load_lyt.addLayout(versioning_lyt)
+        extra_and_load_lyt.addLayout(move_selection_to_old_lyt)
+        extra_and_load_lyt.addLayout(open_directory_lyt)
+        extra_and_load_lyt.addLayout(shot_creator_lyt)
+        extra_and_load_lyt.addLayout(load_btn_lyt)
+
+        # ---------------------------------------------------------
         #
-        #       Widgets Arrangement
+        #       Widget Arrangement
         #
-        # -------------------------------------
+        # ---------------------------------------------------------
 
-        # Title Widgets
-        title_frame_lyt.addWidget(self.title_frame)
-        title_lyt.addWidget(self.title_label)
+        # Workspace Layout
+        wks_lyt.addWidget(self.wks_le)
+        wks_lyt.addWidget(self.set_project_btn)
 
-        # Project Widgets
-        project_frame_lyt.addWidget(self.project_frame)
-        project_lyt.addWidget(self.project_label)
+        # Sequence Layout
+        sequence_label_lyt.addWidget(self.sequence_label)
+        sequence_filter_lyt.addWidget(self.sequence_filter_label)
+        sequence_filter_lyt.addWidget(self.sequence_filter_le)
+        sequence_filter_lyt.addStretch()
+        sequence_list_lyt.addWidget(self.sequence_list)
 
-        # Set Project Widgets
-        set_project_lyt.addWidget(self.wks_read_le)
-        set_project_lyt.addWidget(self.set_project_btn)
-        sequence_lyt.addWidget(self.sequence_combo)
+        # Shot Number Layout
+        shot_number_label_lyt.addWidget(self.shot_number_label)
+        shot_number_filter_lyt.addWidget(self.shot_number_filter_label)
+        shot_number_filter_lyt.addWidget(self.shot_number_filter_le)
+        shot_number_filter_lyt.addStretch()
+        shot_number_list_lyt.addWidget(self.shot_number_list)
 
-        # Shot Selection Widgets
-        shot_number_lyt.addWidget(self.shot_number_combo)
-        stage_lyt.addWidget(self.stage_combo)
-        file_lyt.addWidget(self.file_list)
+        # Department Layout
+        department_label_lyt.addWidget(self.department_label)
+        department_radio_btn_lyt.addWidget(self.department_layout_radio_btn)
+        department_radio_btn_lyt.addWidget(self.department_anim_radio_btn)
+        department_radio_btn_lyt.addWidget(self.department_lighting_radio_btn)
+        department_list_lyt.addWidget(self.department_list)
 
-        # Thumbnail Widgets
+        # Thumbnail Layout
         thumbnail_lyt.addWidget(self.thumbnail_label)
 
-        # Metadata Widgets
-        metadata_date_lyt.addWidget(self.metadata_date_label)
+        # Metadata Layout
+        metadata_last_saved_lyt.addWidget(self.metadata_last_saved_label)
         metadata_frame_range_lyt.addWidget(self.metadata_frame_range_label)
+        metadata_file_size_lyt.addWidget(self.metadata_file_size_label)
         metadata_artist_lyt.addWidget(self.metadata_artist_label)
-        metadata_size_lyt.addWidget(self.metadata_size_label)
 
-        # Load Widgets
-        load_lyt.addWidget(self.load_btn)
+        # Extra and Load Layout
+        versioning_lyt.addWidget(self.version_up_btn)
+        versioning_lyt.addWidget(self.subversion_up_btn)
+        move_selection_to_old_lyt.addWidget(self.move_selected_to_old_btn)
+        open_directory_lyt.addWidget(self.open_directory_btn)
+        shot_creator_lyt.addWidget(self.shot_creator_btn)
+        load_btn_lyt.addWidget(self.load_btn)
 
     # -------------------------------------
     #
@@ -490,11 +598,16 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
 
         self.set_project_btn.pressed.connect(self.set_project_btn_pressed)
 
-        self.sequence_combo.currentIndexChanged.connect(self.sequence_combo_changed)
-        self.shot_number_combo.currentIndexChanged.connect(self.shot_number_combo_changed)
-        self.stage_combo.currentIndexChanged.connect(self.stage_combo_changed)
-        self.file_list.currentRowChanged.connect(self.file_list_changed)
+        self.sequence_filter_le.textChanged.connect(self.sequence_filter_le_changed)
+        self.shot_number_filter_le.textChanged.connect(self.shot_number_filter_le_changed)
 
+        self.sequence_list.currentRowChanged.connect(self.sequence_list_changed)
+        self.shot_number_list.currentRowChanged.connect(self.shot_number_list_changed)
+        self.department_list.currentRowChanged.connect(self.department_list_changed)
+
+        self.department_btn_grp.buttonClicked.connect(lambda btn: self.shot_number_list_changed())
+
+        self.shot_creator_btn.clicked.connect(mbr_egn_shot_creator_run)
         self.load_btn.clicked.connect(self.load_btn_clicked)
 
     # -------------------------------------
@@ -505,26 +618,23 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
 
     def set_defaults(self):
 
+        # Get the TOS root. The expected result is P:/The Other Side/
         tos_root = mbr_util_get_tos_root() + '/Production/'
 
-        if tos_root == cmds.workspace(q=True, rootDirectory=True):
+        if tos_root == cmds.workspace(q=True, rootDirectory=True) and 'Shared' not in tos_root:
 
-            # Checks if the assets path is valid or not
+            # Checks if the sequences path is valid or not
             if self.sequences_path:
 
+                # Disables 'Set' button
                 self.set_project_btn.setEnabled(False)
 
-                # Enables combo boxes if the assets path is valid
-                mbr_helper_set_enabled(self.lvl_combos[:1])
-                mbr_helper_set_disabled(self.lvl_combos[1:])
-
-                # # Fills first combo box
-                mbr_egn_fill_first_combo(self.sequences_path, self.sequence_combo)
+                # Fills first list widget
+                mbr_egn_fill_list_wdg(self.sequences_path, self.sequence_list)
 
         else:
-
+            # Enables 'Set' button
             self.set_project_btn.setEnabled(True)
-            mbr_helper_set_disabled(self.lvl_combos)
 
     # -------------------------------------
     #
@@ -536,179 +646,91 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
 
         tos_root = mbr_util_get_tos_root() + '/Production/'
 
-        if tos_root:
+        if tos_root and 'Shared' not in tos_root:
 
-            # Block combos signals
-            mbr_helper_block_signals(self.lvl_combos)
-
-            # Set project to project path
+            # Set Project to valid TOS root path
             cmds.workspace(tos_root, openWorkspace=True)
 
             # Sets the read button text to current workspace
-            self.wks_read_le.setText(tos_root)
+            self.wks_le.setText(tos_root)
 
             # Sets Sequences Path
             self.sequences_path = f"{tos_root}Sequences"
 
-            # Enables combo boxes if the sequences path is valid
-            mbr_helper_set_enabled(self.lvl_combos[:1])
-            mbr_helper_set_disabled(self.lvl_combos[1:])
-
-            # Fills first combo box
-            mbr_egn_fill_first_combo(self.sequences_path, self.sequence_combo)
-
             # Disables Set Project Button
             self.set_project_btn.setEnabled(False)
 
-            # Unlock combos signals
-            mbr_helper_unlock_signals(self.lvl_combos)
+            # Fills up first list widget
+            mbr_egn_fill_list_wdg(self.sequences_path, self.sequence_list)
 
         else:
             return
 
-    def sequence_combo_changed(self):
+    def sequence_filter_le_changed(self, text):
 
-        # Function Variables
-        self.sequence_text = self.sequence_combo.currentText()
-        self.sequence_dir = f"{self.wks_read_le.text()}Sequences/{self.sequence_text}"
-        self.shot_number_text = self.stage_text = None
+        self.sequence_list.clear()
 
-        mbr_egn_combo_changed(self.lvl_combos, self.sequence_text, self.sequence_dir, 1, self.file_list)
+        if text:
+            mbr_egn_fill_list_wdg_filtered(self.sequences_path, self.sequence_list, text)
+        else:
+            mbr_egn_fill_list_wdg(self.sequences_path, self.sequence_list)
 
-    def shot_number_combo_changed(self):
+    def shot_number_filter_le_changed(self, text):
 
-        # Function Variables
-        self.shot_number_text = self.shot_number_combo.currentText()
-        self.shot_number_dir = f"{self.sequence_dir}/{self.shot_number_text}"
-        self.stage_text = None
+        self.sequence_text = self.sequence_list.currentItem().text()
+        self.sequence_list_path = f"{self.sequences_path}/{self.sequence_text}"
+        self.shot_number_list.clear()
 
-        mbr_egn_combo_changed(self.lvl_combos, self.shot_number_text, self.shot_number_dir, 2, self.file_list)
+        if text:
+            mbr_egn_fill_list_wdg_filtered(self.sequence_list_path, self.shot_number_list, text)
+        else:
+            mbr_egn_fill_list_wdg(self.sequence_list_path, self.shot_number_list)
 
-    def stage_combo_changed(self):
+    def sequence_list_changed(self):
 
-        # Function Variables
-        self.stage_text = self.stage_combo.currentText()
-        self.stage_dir = f"{self.shot_number_dir}/{self.stage_text}"
+        self.sequence_text = self.sequence_list.currentItem().text()
+        self.sequence_list_path = f"{self.sequences_path}/{self.sequence_text}"
 
-        mbr_egn_combo_changed(self.lvl_combos, self.stage_text, self.stage_dir, 3, self.file_list)
+        self.department_list.clear()
+        mbr_egn_fill_list_wdg(self.sequence_list_path, self.shot_number_list)
 
-    def file_list_changed(self):
+        self.load_btn.setStyleSheet(self.btn_disabled_style.replace('font-size: 30px', 'font-size: 35px'))
+        self.load_btn.setEnabled(False)
 
-        if not self.file_list.currentItem():
-            return
+    def shot_number_list_changed(self):
 
-        # Initial Variables
-        self.current_file = self.file_list.currentItem().text()
+        cur_department = self.department_btn_grp.checkedButton().text()
+        self.shot_number_text = self.shot_number_list.currentItem().text()
+
+        if cur_department == 'Layout':
+
+            self.shot_number_list_path = f"{self.sequence_list_path}/{self.shot_number_text}/layout"
+            mbr_egn_fill_list_wdg(self.shot_number_list_path, self.department_list, content='files', reverse=True)
+
+        elif cur_department == 'Animation':
+
+            self.shot_number_list_path = f"{self.sequence_list_path}/{self.shot_number_text}/anim"
+            mbr_egn_fill_list_wdg(self.shot_number_list_path, self.department_list, content='files', reverse=True)
+
+        elif cur_department == 'Lighting':
+
+            self.shot_number_list_path = f"{self.sequence_list_path}/{self.shot_number_text}/shading"
+            mbr_egn_fill_list_wdg(self.shot_number_list_path, self.department_list, content='files', reverse=True)
+
+        self.load_btn.setStyleSheet(self.btn_disabled_style.replace('font-size: 30px', 'font-size: 35px'))
+        self.load_btn.setEnabled(False)
+
+    def department_list_changed(self):
+
+        self.load_btn.setStyleSheet(self.btn_enabled_style.replace('font-size: 30px', 'font-size: 35px'))
+        self.load_btn.setEnabled(True)
 
     def load_btn_clicked(self):
 
-        # Initial Variables
-        self.current_file = self.file_list.currentItem().text()
+        cur_file = self.department_list.currentItem().text()
+        scene_path = f"{self.shot_number_list_path}/{cur_file}"
 
-        # Sets the path that the Load button is pointing depending on if the stage checkbox is checked
-        file_path = f"{self.stage_dir}/{self.current_file}"
-
-        # Variables to check if the file is modified or if it already has a path
-        is_modified = cmds.file(q=True, modified=True)
-        scene_name = cmds.file(q=True, sceneName=True)
-
-        # Raises message box when the current scene is not saved
-        if is_modified:
-            # Message box setup
-            is_modified_msg = wdg.QMessageBox()
-            is_modified_msg.setWindowTitle('Warning')
-            is_modified_msg.setText('Your scene is not saved. Do you want to save your file?')
-            is_modified_msg.setIcon(wdg.QMessageBox.Question)
-
-            # Message box buttons
-            is_modified_accept_btn = is_modified_msg.addButton('Yes', wdg.QMessageBox.AcceptRole)
-            is_modified_decline_btn = is_modified_msg.addButton('No', wdg.QMessageBox.RejectRole)
-
-            # Message box execution and clicked variable
-            is_modified_msg.exec()
-            is_modified_clicked = is_modified_msg.clickedButton()
-
-            # Save scene logic when user selects 'Yes'
-            if is_modified_clicked == is_modified_accept_btn:
-                if not scene_name:
-                    # File Dialog asking user where does he want the file to be saved
-                    path, selected_filter = wdg.QFileDialog.getSaveFileName(
-                        parent=None,
-                        caption='Save Maya File',
-                        filter='Maya ASCII (*.ma);;Maya Binary (*.mb)')
-
-                    # Variables to get the base name of the new saved file
-                    path_base_name = os.path.basename(path)[:-3]
-
-                    naming_layout_sample = 'T400_000_Layout_v001_00'
-                    naming_layout_length = len(naming_layout_sample)
-
-                    # If the saved file is on the sequences path, save file and create a thumbnail
-                    # If new file doesn't follow the naming conventions, the tool doesn't allow to save
-                    if self.sequences_path in path:
-                        if 'layout' in path:
-                            if len(path_base_name) == naming_layout_length:
-                                # Delete unknown nodes
-                                # delete_unknown_nodes()
-
-                                # Saves file
-                                cmds.file(rename=path)
-                                cmds.file(save=True, force=True, type='mayaAscii')
-
-                                # Message Box confirming the scene is saved
-                                untitled_scene_confirm_msg = wdg.QMessageBox()
-                                untitled_scene_confirm_msg.information(
-                                    None,
-                                    'Scene Saved',
-                                    f"Scene successfully saved on {path}"
-                                )
-
-                                # Creates thumbnail
-                                # create_thumbnail()
-                            else:
-                                save_layout_error_msg = wdg.QMessageBox()
-                                save_layout_error_msg.critical(
-                                    None,
-                                    'Naming Convention Error',
-                                    'File should follow these naming conventions:\nT000_000_Layout_v001_00')
-                                return
-
-                    # Renames to file dialog path and saves the file
-                    cmds.file(rename=path)
-                    cmds.file(save=True, force=True, type='mayaAscii')
-
-                    # Message Box confirming the scene is saved
-                    untitled_scene_confirm_msg = wdg.QMessageBox()
-                    untitled_scene_confirm_msg.information(
-                        None,
-                        'Scene Saved',
-                        f"Scene successfully saved on {path}"
-                    )
-
-                    mbr_util_open_file(file_path)
-                else:
-
-                    # Saves current file
-                    cmds.file(save=True, force=True, type='mayaAscii')
-
-                    # Message box confirming the scene is saved
-                    modified_scene_confirm_msg = wdg.QMessageBox()
-                    modified_scene_confirm_msg.information(
-                        None,
-                        'Scene Saved',
-                        f"Scene successfully saved on {scene_name}"
-                    )
-
-                    # Creates thumbnail and opens the file
-                    mbr_util_open_file(file_path)
-
-            # Open file when user selects 'No'
-            elif is_modified_clicked == is_modified_decline_btn:
-                mbr_util_open_file(file_path)
-
-        # Opens file normally when the current scene is already saved
-        else:
-            mbr_util_open_file(file_path)
+        mbr_egn_load_scene(scene_path)
 
 # -------------------------------------
 #
