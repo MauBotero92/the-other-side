@@ -45,7 +45,7 @@ class MBR_TOS_Base_Window(wdg.QMainWindow):
 
         menubar = self.menuBar()
 
-        help_menu = menubar.addMenu('Help')
+        help_menu = menubar.addMenu('About')
 
         help_action = gui.QAction('Go to pipeline-help channel in Slack', self)
         help_menu.addAction(help_action)
@@ -103,6 +103,46 @@ class MBR_TOS_Base_Window(wdg.QMainWindow):
                 font-style: italic;
                 font-weight: bold;
                 font-size: 30px;
+            }
+            QPushButton:hover {
+                background-color: #1c0029;
+            }
+            QPushButton:pressed {
+                background-color: #2f2f2f;
+            }
+            """
+
+        self.btn_small_enabled_style = """
+            QPushButton {
+                background-color: #5d5d5d;
+                color: #dddddd;
+                border: 1px solid #555555;
+                border-radius: 6px;
+                padding: 6px 10px;
+
+                font-style: italic;
+                font-weight: bold;
+                font-size: 13px;
+            }
+            QPushButton:hover {
+                background-color: #1c0029;
+            }
+            QPushButton:pressed {
+                background-color: #2f2f2f;
+            }
+            """
+
+        self.btn_small_disabled_style = """
+            QPushButton {
+                background-color: #3b3b3b;
+                color: #737373;
+                border: 1px solid #555555;
+                border-radius: 6px;
+                padding: 6px 10px;
+
+                font-style: italic;
+                font-weight: bold;
+                font-size: 13px;
             }
             QPushButton:hover {
                 background-color: #1c0029;

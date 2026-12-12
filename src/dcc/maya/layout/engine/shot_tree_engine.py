@@ -32,7 +32,7 @@ ASSUMPTIONS:    None
 '''
 def mbr_egn_shot_tree_create_nulls():
 
-    null_list = ['CAM', 'CHAR', 'CRE', 'PROPS', 'SET', 'MISC', 'LIGHTS', 'VEH', 'VFX', 'RIGS', 'SCENE']
+    null_list = ['CAM', 'CHAR', 'CRE', 'PROPS', 'SET', 'MISC', 'LIGHTS', 'VEH', 'FX']
 
     for null in null_list:
 
@@ -75,7 +75,7 @@ ASSUMPTIONS:    None
 '''
 def mbr_egn_shot_tree_delete_unused_nulls():
 
-        null_list = ['CAM', 'CHAR', 'CRE', 'PROPS', 'SET', 'MISC', 'LIGHTS', 'VEH', 'VFX', 'RIGS', 'SCENE']
+        null_list = ['CAM', 'CHAR', 'CRE', 'PROPS', 'SET', 'MISC', 'LIGHTS', 'VEH', 'VFX', 'FX', 'RIGS', 'SCENE']
 
         for null in null_list:
 

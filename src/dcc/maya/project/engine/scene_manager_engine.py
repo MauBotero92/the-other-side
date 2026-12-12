@@ -1,3 +1,15 @@
+# ---------------------------------------------------------------------------------------
+#
+#       TOS Pipeline - Scene Manager Engine
+#
+#       Author:     Mauricio Botero
+#       Contact:    mauthorn@gmail.com
+#
+#       Description:
+#       Load Scenes from the TOS root folder
+#
+# ---------------------------------------------------------------------------------------
+
 # -------------------------------------
 #
 #       Import Modules
@@ -6,6 +18,11 @@
 
 from TOS_Pipeline.src.core.fs_utils import *
 from TOS_Pipeline.src.dcc.maya.utils.qt_helpers import *
+from TOS_Pipeline.src.dcc.maya.utils.maya_utils import mbr_util_open_file, mbr_util_save_new_scene
+from TOS_Pipeline.src.dcc.maya.utils.qt_helpers import mbr_helper_message_box, mbr_helper_save_file_dialog
+
+import maya.cmds as cmds
+import importlib
 
 # -------------------------------------------
 #
@@ -17,7 +34,55 @@ __all__ = [
     'mbr_egn_clean_initial_idx',
     'mbr_egn_fill_first_combo',
     'mbr_egn_combo_changed',
+    'mbr_egn_fill_list_wdg',
+    'mbr_egn_fill_list_wdg_filtered',
+    'mbr_egn_load_scene',
+    'mbr_egn_shot_creator_run',
 ]
+
+# -------------------------------------------
+#
+#       Low Level Functions:
+#       Message to User
+#
+# -------------------------------------------
+
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
+def mbr_egn_scene_not_saved_message(message):
+
+    scene_not_saved_msg, save_actions = mbr_helper_message_box(
+        'Scene not saved',
+        message,
+        type='question',
+        options=True,
+        roles=['Yes', 'No']
+    )
+
+    save_yes_action = save_actions[0]
+    save_no_action = save_actions[1]
+
+    scene_not_saved_msg.exec()
+    scene_not_saved_clicked = scene_not_saved_msg.clickedButton()
+
+    return save_yes_action, save_no_action, scene_not_saved_clicked
+
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
+def mbr_egn_scene_saved_confirmation_message(message):
+
+    confirmation_msg = mbr_helper_message_box(
+        'Success',
+        message,
+        type='information'
+    )
+    confirmation_msg.exec()
 
 # -------------------------------------------
 #
@@ -111,3 +176,96 @@ def mbr_egn_combo_changed(combos_list, lvl_text, lvl_dir, lvl_value, file_widget
 
         # Reactivating signals on combo boxes
         mbr_helper_unlock_signals(combos_list[lvl_value:])
+
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
+def mbr_egn_fill_list_wdg(path, list_wdg, content='folders', reverse=False):
+
+    dir_list_all = mbr_util_list_directory_contents(path, content_type=content)
+    dir_list_filtered = sorted((d for d in dir_list_all if not d.startswith(('_', '.'))), reverse=reverse)
+
+    list_wdg.blockSignals(True)
+    mbr_helper_fill_file_list(dir_list_filtered, list_wdg)
+    list_wdg.blockSignals(False)
+
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
+def mbr_egn_fill_list_wdg_filtered(path, list_wdg, text):
+
+    text = text.lower()
+    dir_list_all = mbr_util_list_directory_contents(path, content_type='folders')
+    dir_list_filtered = sorted(
+        d for d in dir_list_all
+        if text in d.lower() and not d.startswith(('_', '.')))
+
+    list_wdg.blockSignals(True)
+    mbr_helper_fill_file_list(dir_list_filtered, list_wdg)
+    list_wdg.blockSignals(False)
+
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
+def mbr_egn_load_scene(path):
+
+    # Checks if the file is modified
+    is_modified = cmds.file(q=True, modified=True)
+
+    # Raises message box question if the scene is not saved
+    if is_modified:
+
+        # Raises message informing that scene is not saved and asks user if he/she wants to save
+        save_yes_action, save_no_action, msg_clicked = mbr_egn_scene_not_saved_message(
+            'Your scene has unsaved changes. Do you want to save your file before opening other scene?')
+
+        # If user says yes, scene will be saved
+        if msg_clicked == save_yes_action:
+
+            # Gets scene name
+            cur_scene_path = cmds.file(q=True, sceneName=True)
+
+            # If current scene has a name already, save on the save path
+            if cur_scene_path:
+
+                # Saves the current file on the same path
+                mbr_util_save_new_scene(cur_scene_path, replace=False)
+
+                # Message box confirming that the scene is saved
+                mbr_egn_scene_saved_confirmation_message('Scene saved successfully')
+
+            # If untitled, user will choose where to save the file and then it will save
+            else:
+
+                # File Dialog asking user where does he/she wants the file to be saved
+                new_saved_path = mbr_helper_save_file_dialog()
+
+                # Saves the file on chosen path
+                mbr_util_save_new_scene(new_saved_path, replace=False)
+
+                # Message box confirming that the scene is saved
+                mbr_egn_scene_saved_confirmation_message('Scene saved successfully')
+
+        # Open Scene
+        mbr_util_open_file(path)
+
+    else:
+        # Open Scene
+        mbr_util_open_file(path)
+
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
+def mbr_egn_shot_creator_run():
+
+    import TOS_Pipeline.src.dcc.maya.project.ui.windows.shot_creator_window as sc
+    importlib.reload(sc)
+    sc.run()

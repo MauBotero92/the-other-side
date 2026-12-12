@@ -646,43 +646,43 @@ class tos_shot_creator_window(MBR_TOS_Base_Window):
 
     def sequence_combo_changed(self):
 
-        self.cur_sequence = self.sequence_combo.currentData()
-        shot_number_path = f"{self.sequences_path}/{self.cur_sequence}"
+        # self.cur_sequence = self.sequence_combo.currentData()
+        # shot_number_path = f"{self.sequences_path}/{self.cur_sequence}"
+        #
+        # mbr_egn_combo_changed(self.lvl_combos, shot_number_path, 1)
 
-        mbr_egn_combo_changed(self.lvl_combos, shot_number_path, 1)
+        # Initial variables and state
+        self.current_sequence = self.sequence_combo.currentData()
+        self.shot_number_combo.setEnabled(True)
+        self.shot_number_le.setEnabled(True)
 
-        # # Initial variables and state
-        # self.current_sequence = self.sequence_combo.currentData()
-        # self.shot_number_combo.setEnabled(True)
-        # self.shot_number_le.setEnabled(True)
-        #
-        # # Blocks signals to prevent unwanted behavior in the other combo boxes
-        # mbr_helper_block_signals([self.shot_number_combo, self.stage_combo])
-        #
-        # # Adding the shot number folders into the shot combo box
-        # shot_number_folder_path_list = [
-        #     self.sequences_path, '/',
-        #     self.current_sequence
-        # ]
-        #
-        # shot_number_folder_path = ''.join(shot_number_folder_path_list)
-        # self.shot_number_list_initial = mbr_util_list_directory_contents(shot_number_folder_path, content_type='folders')
-        #
-        # self.shot_number_list_sorted = sorted(self.shot_number_list_initial, key=mbr_util_natural_key)
-        # self.shot_number_list_sorted_trimmed = []
-        # for item in self.shot_number_list_sorted:
-        #     self.shot_number_list_sorted_trimmed.append(item[-3:])
-        #
-        # self.shot_number_list = ['-'] + self.shot_number_list_sorted_trimmed
-        #
-        # if self.shot_number_combo.count() == 0:
-        #     self.shot_number_combo.addItems(self.shot_number_list)
-        # else:
-        #     self.shot_number_combo.clear()
-        #     self.shot_number_combo.addItems(self.shot_number_list)
-        #
-        # # Enables signals to allow normal behavior in the other combo boxes
-        # mbr_helper_unlock_signals([self.shot_number_combo, self.stage_combo])
+        # Blocks signals to prevent unwanted behavior in the other combo boxes
+        mbr_helper_block_signals([self.shot_number_combo, self.stage_combo])
+
+        # Adding the shot number folders into the shot combo box
+        shot_number_folder_path_list = [
+            self.sequences_path, '/',
+            self.current_sequence
+        ]
+
+        shot_number_folder_path = ''.join(shot_number_folder_path_list)
+        self.shot_number_list_initial = mbr_util_list_directory_contents(shot_number_folder_path, content_type='folders')
+
+        self.shot_number_list_sorted = sorted(self.shot_number_list_initial, key=mbr_util_natural_key)
+        self.shot_number_list_sorted_trimmed = []
+        for item in self.shot_number_list_sorted:
+            self.shot_number_list_sorted_trimmed.append(item[-3:])
+
+        self.shot_number_list = ['-'] + self.shot_number_list_sorted_trimmed
+
+        if self.shot_number_combo.count() == 0:
+            self.shot_number_combo.addItems(self.shot_number_list)
+        else:
+            self.shot_number_combo.clear()
+            self.shot_number_combo.addItems(self.shot_number_list)
+
+        # Enables signals to allow normal behavior in the other combo boxes
+        mbr_helper_unlock_signals([self.shot_number_combo, self.stage_combo])
 
     def shot_number_combo_changed(self):
 

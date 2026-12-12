@@ -6,6 +6,8 @@
 
 from TOS_Pipeline.src.dcc.maya.utils.qt_compat import wdg
 
+import maya.cmds as cmds
+
 # -------------------------------------------
 #
 #       Export Config
@@ -21,6 +23,8 @@ __all__ = [
     'mbr_helper_clear_combos',
     'mbr_helper_fill_next_combo',
     'mbr_helper_fill_file_list',
+    'mbr_helper_message_box',
+    'mbr_helper_save_file_dialog',
 ]
 
 # -------------------------------------------
@@ -102,8 +106,11 @@ ASSUMPTIONS:    None
 '''
 def mbr_helper_fill_file_list(files_list, file_widget):
 
+    file_widget.clear()
+
     if len(files_list) == 0:
         file_widget.setEnabled(False)
+        file_widget.addItem('No files in folder')
     else:
         file_widget.setEnabled(True)
         file_widget.addItems(files_list)
@@ -112,7 +119,7 @@ def mbr_helper_fill_file_list(files_list, file_widget):
 PURPOSE:        Simplifies message box creation and allows user to choose between different message types
 PROCEDURE:      > Creates QMessageBox and set the window and text of the message
                 > If type is question, set the icon to question. If type is critical, set the icon to critical. 
-                If type is information, set the icon to information. Else, return to break the flow
+                > If type is information, set the icon to information. Else, return to break the flow
 ASSUMPTIONS:    None
 '''
 def mbr_helper_message_box(title, text, type='question', options=False, roles=[]):
@@ -169,3 +176,19 @@ def mbr_helper_message_box(title, text, type='question', options=False, roles=[]
         return msg, actions
 
     return msg
+
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
+def mbr_helper_save_file_dialog():
+
+    path, selected_filter = wdg.QFileDialog.getSaveFileName(
+        parent=None,
+        caption='Save Maya File',
+        filter='Maya ASCII (*.ma);;Maya Binary (*.mb)'
+    )
+    cmds.file(rename=path)
+
+    return path

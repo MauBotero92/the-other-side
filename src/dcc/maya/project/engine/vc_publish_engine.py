@@ -63,7 +63,7 @@ def mbr_egn_get_extra_nodes_in_outliner():
         cmds.outlinerEditor(outliner_editor, e=True, ignoreHiddenAttribute=True)
 
     # Creates a list of the top level nodes and the extra nodes that are different from the default nulls
-    null_list = ['CAM', 'CHAR', 'CRE', 'PROPS', 'SET', 'MISC', 'LIGHTS', 'VEH', 'VFX', 'RIGS', 'SCENE']
+    null_list = ['CAM', 'CHAR', 'CRE', 'PROPS', 'SET', 'MISC', 'LIGHTS', 'VEH', 'FX']
     default_cams = {'persp', 'top', 'front', 'side'}
     top_nodes = [node for node in cmds.ls(assemblies=True) if node not in default_cams]
     extra_nodes = [node for node in top_nodes if node not in null_list]
@@ -112,6 +112,20 @@ def mbr_egn_get_unloaded_references():
 
     return ref_unloaded
 
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
+def mbr_egn_get_camera_transforms():
+
+    # Get all camera shape nodes in the scene excluding the startup cameras that comes in every Maya session
+    user_cam_shapes = [cam for cam in cmds.ls(type='camera') if not cmds.camera(cam, q=True, startupCamera=True)]
+
+    # Get the transform nodes of the user cameras
+    user_cam_transforms = cmds.listRelatives(user_cam_shapes, parent=True) or []
+
+    return user_cam_transforms
 
 # -------------------------------------------
 #
@@ -183,6 +197,8 @@ PURPOSE:        Validate the publish process and raise a critical error indicati
 PROCEDURE:      > Declare a variable to get the extra nodes in the Outliner using the function egn_get_extra_nodes_in_outliner.
                 > Declare a variable to get the unloaded reference nodes by using the function egn_get_unloaded_references.
                 > Declare a variable to get the constraints nodes that are not referenced nodes.
+                > If department is anim, run guard check for anim. But if department is layout, run guard check for layout.
+                Else, raise an error saying that the file is not in the right folder.
                 > If the outliner have nodes other than the null groups as top level nodes, raise a ValueError.
                 > If there are unloaded reference nodes in the scene, raise a ValueError.
                 > If the current file is a Maya Binary, raise a ValueError.
@@ -190,7 +206,10 @@ PROCEDURE:      > Declare a variable to get the extra nodes in the Outliner usin
                 > If there are non-referenced constraints in the scene, raise a ValueError.
 ASSUMPTIONS:    The scene file is the current file that is open in the Maya session.
 '''
-def mbr_egn_validate_scene_for_publish(scene_file):
+def mbr_egn_validate_scene_for_publish(scene_file, scene_path):
+
+    # Gets the department of the file, which should be either anim or layout
+    dept = scene_path.rsplit('/', 1)[-1]
 
     # Get extra nodes in the outliner
     extra_nodes = mbr_egn_get_extra_nodes_in_outliner()
@@ -201,30 +220,69 @@ def mbr_egn_validate_scene_for_publish(scene_file):
     # Get non-referenced constraints
     constraints = [cons for cons in cmds.ls(type='constraint') if not cmds.referenceQuery(cons, isNodeReferenced=True)]
 
-    # Rule 1: The outliner only have the nulls of the nulls_list as the top level nodes
-    if extra_nodes:
-        raise ValueError("ERROR: Outliner is not clean.\n"
-                         "Please check that all the nodes are within the shot tree organization nulls.")
+    # Get the user cameras in the scene
+    user_cams = mbr_egn_get_camera_transforms()
 
-    # Rule 2: There are unloaded reference nodes in the scene
-    elif ref_unloaded:
-        raise ValueError("ERROR: There are unloaded reference nodes in the scene.\n"
-                         "Please remove the reference nodes through the Outliner or the Reference Editor.")
+    # Checks which department the publishing is being made from
+    if dept == 'anim':
+        # Rule 1: The outliner only have the nulls of the nulls_list as the top level nodes
+        if extra_nodes:
+            raise ValueError("ERROR: Outliner is not clean.\n"
+                             "Please check that all the nodes are within the shot tree organization nulls.\n\n"
+                             "The allowed nulls on the scene are:\n"
+                             "CAM\nCHAR\nCRE\nPROPS\nSET\nMISC\nLIGHTS\nVEH\nFX.\n\n"
+                             "Use the Shot Tree tool to create the nulls if creating them is needed.\n"
+                             "Move the nulls that are not in this list to one that is allowed.")
 
-    # Rule 3: Current file is a Maya Binary
-    elif scene_file.endswith('.mb'):
-        raise ValueError("ERROR: The file must be a Maya ASCII (.ma) and not a Maya Binary (.mb).\n"
-                         "Please save the current file as a Maya ASCII (.ma).")
+        # Rule 2: There are unloaded reference nodes in the scene
+        elif ref_unloaded:
+            raise ValueError("ERROR: There are unloaded reference nodes in the scene.\n"
+                             "Please remove the reference nodes through the Outliner or the Reference Editor.")
 
-    # Rule 4: There are animation layers other than the Base Animation layer
-    elif len(cmds.ls(type='animLayer')) > 1:
-        raise ValueError("ERROR: There are animation layers that are not baked into the Base Animation layer.\n"
-                         "Please merge any animation layer to the Base Animation layer.")
+        # Rule 3: Current file is a Maya Binary
+        elif scene_file.endswith('.mb'):
+            raise ValueError("ERROR: The file must be a Maya ASCII (.ma) and not a Maya Binary (.mb).\n"
+                             "Please save the current file as a Maya ASCII (.ma).")
 
-    # Rule 5: There are any non-referenced constraints in the scene
-    elif constraints:
-        raise ValueError("ERROR: There are unbaked non-referenced constraints in the scene.\n"
-                         "Please bake all the constraints that were used through layout/animation.")
+        # Rule 4: There are animation layers other than the Base Animation layer
+        elif len(cmds.ls(type='animLayer')) > 1:
+            raise ValueError("ERROR: There are animation layers that are not baked into the Base Animation layer.\n"
+                             "Please merge any animation layer to the Base Animation layer.")
+
+        # Rule 5: There are any non-referenced constraints in the scene
+        elif constraints:
+            raise ValueError("ERROR: There are unbaked non-referenced constraints in the scene.\n"
+                             "Please bake all the constraints that were used through layout/animation.")
+
+    elif dept == 'layout':
+        # Rule 1: The outliner only have the nulls of the nulls_list as the top level nodes
+        if extra_nodes:
+            raise ValueError("ERROR: Outliner is not clean.\n"
+                             "Please check that all the nodes are within the shot tree organization nulls.\n\n"
+                             "The allowed nulls on the scene are:\n"
+                             "CAM\nCHAR\nCRE\nPROPS\nSET\nMISC\nLIGHTS\nVEH\nFX.\n\n"
+                             "Use the Shot Tree tool to create the nulls if creating them is needed.\n"
+                             "Move the nulls that are not in this list to one that is allowed.")
+
+        # Rule 2: There are unloaded reference nodes in the scene
+        elif ref_unloaded:
+            raise ValueError("ERROR: There are unloaded reference nodes in the scene.\n"
+                             "Please remove the reference nodes through the Outliner or the Reference Editor.")
+
+        # Rule 3: Current file is a Maya Binary
+        elif scene_file.endswith('.mb'):
+            raise ValueError("ERROR: The file must be a Maya ASCII (.ma) and not a Maya Binary (.mb).\n"
+                             "Please save the current file as a Maya ASCII (.ma).")
+
+        # Rule 4: There is only one camera in the scene
+        elif len(user_cams) != 1:
+            raise ValueError('ERROR: There are more or less than one camera on the scene.\n '
+                             'If there is no camera in the scene, create one. If there are more than one camera, delete\n'
+                             'the ones which are not being used.')
+
+    else:
+        raise ValueError('ERROR: Your scene is not saved on the right path. Resave your scene either on the\n'
+                         '"anim" or "layout" shot folder.')
 
 # -------------------------------------------
 #
@@ -334,7 +392,7 @@ def mbr_egn_publish_scene():
         pub_shot_file, pub_shot_path = mbr_egn_get_pub_file(shot_dir, shot_number)
 
         # Validate scene for publish
-        mbr_egn_validate_scene_for_publish(scene_file_name)
+        mbr_egn_validate_scene_for_publish(scene_file_name, scene_path_name)
 
         # Save file copy
         if pub_shot_file in files_in_dir:
