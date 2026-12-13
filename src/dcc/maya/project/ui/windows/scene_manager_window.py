@@ -608,6 +608,7 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         self.department_btn_grp.buttonClicked.connect(lambda btn: self.shot_number_list_changed())
 
         self.shot_creator_btn.clicked.connect(mbr_egn_shot_creator_run)
+        self.open_directory_btn.clicked.connect(self.open_directory_btn_clicked)
         self.load_btn.clicked.connect(self.load_btn_clicked)
 
     # -------------------------------------
@@ -694,6 +695,9 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         self.department_list.clear()
         mbr_egn_fill_list_wdg(self.sequence_list_path, self.shot_number_list)
 
+        self.open_directory_btn.setStyleSheet(self.btn_small_disabled_style)
+        self.open_directory_btn.setEnabled(False)
+
         self.load_btn.setStyleSheet(self.btn_disabled_style.replace('font-size: 30px', 'font-size: 35px'))
         self.load_btn.setEnabled(False)
 
@@ -717,13 +721,28 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
             self.shot_number_list_path = f"{self.sequence_list_path}/{self.shot_number_text}/shading"
             mbr_egn_fill_list_wdg(self.shot_number_list_path, self.department_list, content='files', reverse=True)
 
+        self.open_directory_btn.setStyleSheet(self.btn_small_disabled_style)
+        self.open_directory_btn.setEnabled(False)
+
         self.load_btn.setStyleSheet(self.btn_disabled_style.replace('font-size: 30px', 'font-size: 35px'))
         self.load_btn.setEnabled(False)
 
     def department_list_changed(self):
 
+        self.open_directory_btn.setStyleSheet(self.btn_small_enabled_style)
+        self.open_directory_btn.setEnabled(True)
+
         self.load_btn.setStyleSheet(self.btn_enabled_style.replace('font-size: 30px', 'font-size: 35px'))
         self.load_btn.setEnabled(True)
+
+    def open_directory_btn_clicked(self):
+
+        selected_scene_item = self.department_list.currentItem()
+
+        if selected_scene_item:
+            selected_scene_name = selected_scene_item.text()
+            selected_scene_path = f"{self.shot_number_list_path}/{selected_scene_name}"
+            mbr_egn_open_selected_scene_directory(selected_scene_path)
 
     def load_btn_clicked(self):
 

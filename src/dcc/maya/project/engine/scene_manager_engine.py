@@ -23,6 +23,8 @@ from TOS_Pipeline.src.dcc.maya.utils.qt_helpers import mbr_helper_message_box, m
 
 import maya.cmds as cmds
 import importlib
+import subprocess
+import os
 
 # -------------------------------------------
 #
@@ -38,6 +40,7 @@ __all__ = [
     'mbr_egn_fill_list_wdg_filtered',
     'mbr_egn_load_scene',
     'mbr_egn_shot_creator_run',
+    'mbr_egn_open_selected_scene_directory',
 ]
 
 # -------------------------------------------
@@ -269,3 +272,12 @@ def mbr_egn_shot_creator_run():
     import TOS_Pipeline.src.dcc.maya.project.ui.windows.shot_creator_window as sc
     importlib.reload(sc)
     sc.run()
+
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
+def mbr_egn_open_selected_scene_directory(selected_scene):
+
+    subprocess.Popen(f"explorer /select, \"{os.path.normpath(selected_scene)}\"")
