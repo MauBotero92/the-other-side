@@ -150,6 +150,8 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         self.department_text = None
         self.department_list_path = None
 
+        self.selected_items = None
+
         # -------------------------------------
         #
         #       Class Styles
@@ -252,6 +254,7 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         self.department_list = wdg.QListWidget()
         self.department_list.setFixedHeight(500)
         self.department_list.setStyleSheet(self.department_text_style)
+        self.department_list.setSelectionMode(wdg.QAbstractItemView.SelectionMode.ExtendedSelection)
 
         # -------------------------------------
         #
@@ -603,11 +606,12 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
 
         self.sequence_list.currentRowChanged.connect(self.sequence_list_changed)
         self.shot_number_list.currentRowChanged.connect(self.shot_number_list_changed)
-        self.department_list.currentRowChanged.connect(self.department_list_changed)
+        self.department_list.itemSelectionChanged.connect(self.department_list_changed)
 
         self.department_btn_grp.buttonClicked.connect(lambda btn: self.shot_number_list_changed())
 
         self.shot_creator_btn.clicked.connect(mbr_egn_shot_creator_run)
+        self.move_selected_to_old_btn.clicked.connect(self.move_selected_to_old_btn_clicked)
         self.open_directory_btn.clicked.connect(self.open_directory_btn_clicked)
         self.load_btn.clicked.connect(self.load_btn_clicked)
 
@@ -695,7 +699,10 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         self.department_list.clear()
         mbr_egn_fill_list_wdg(self.sequence_list_path, self.shot_number_list)
 
-        self.open_directory_btn.setStyleSheet(self.btn_small_disabled_style)
+        self.move_selected_to_old_btn.setStyleSheet(self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.move_selected_to_old_btn.setEnabled(False)
+
+        self.open_directory_btn.setStyleSheet(self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
         self.open_directory_btn.setEnabled(False)
 
         self.load_btn.setStyleSheet(self.btn_disabled_style.replace('font-size: 30px', 'font-size: 35px'))
@@ -721,7 +728,10 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
             self.shot_number_list_path = f"{self.sequence_list_path}/{self.shot_number_text}/shading"
             mbr_egn_fill_list_wdg(self.shot_number_list_path, self.department_list, content='files', reverse=True)
 
-        self.open_directory_btn.setStyleSheet(self.btn_small_disabled_style)
+        self.move_selected_to_old_btn.setStyleSheet(self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.move_selected_to_old_btn.setEnabled(False)
+
+        self.open_directory_btn.setStyleSheet(self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
         self.open_directory_btn.setEnabled(False)
 
         self.load_btn.setStyleSheet(self.btn_disabled_style.replace('font-size: 30px', 'font-size: 35px'))
@@ -729,11 +739,36 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
 
     def department_list_changed(self):
 
-        self.open_directory_btn.setStyleSheet(self.btn_small_enabled_style)
-        self.open_directory_btn.setEnabled(True)
+        self.selected_items = [item.text() for item in self.department_list.selectedItems()]
 
-        self.load_btn.setStyleSheet(self.btn_enabled_style.replace('font-size: 30px', 'font-size: 35px'))
-        self.load_btn.setEnabled(True)
+        if len(self.selected_items) > 1:
+
+            self.move_selected_to_old_btn.setStyleSheet(self.btn_small_enabled_style.replace('font-size: 13px', 'font-size: 16px'))
+            self.move_selected_to_old_btn.setEnabled(True)
+
+            self.open_directory_btn.setStyleSheet(self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+            self.open_directory_btn.setEnabled(False)
+
+            self.load_btn.setStyleSheet(self.btn_disabled_style.replace('font-size: 30px', 'font-size: 35px'))
+            self.load_btn.setEnabled(False)
+
+        elif len(self.selected_items) == 1:
+
+            self.move_selected_to_old_btn.setStyleSheet(self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+            self.move_selected_to_old_btn.setEnabled(False)
+
+            self.open_directory_btn.setStyleSheet(self.btn_small_enabled_style.replace('font-size: 13px', 'font-size: 16px'))
+            self.open_directory_btn.setEnabled(True)
+
+            self.load_btn.setStyleSheet(self.btn_enabled_style.replace('font-size: 30px', 'font-size: 35px'))
+            self.load_btn.setEnabled(True)
+
+    def move_selected_to_old_btn_clicked(self):
+
+        shot_path = self.shot_number_list_path
+
+        mbr_egn_move_selected_to_old_directory(self.selected_items, shot_path)
+        mbr_egn_fill_list_wdg(shot_path, self.department_list, content='files', reverse=True)
 
     def open_directory_btn_clicked(self):
 

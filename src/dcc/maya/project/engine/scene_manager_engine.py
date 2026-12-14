@@ -25,6 +25,7 @@ import maya.cmds as cmds
 import importlib
 import subprocess
 import os
+import shutil
 
 # -------------------------------------------
 #
@@ -41,6 +42,7 @@ __all__ = [
     'mbr_egn_load_scene',
     'mbr_egn_shot_creator_run',
     'mbr_egn_open_selected_scene_directory',
+    'mbr_egn_move_selected_to_old_directory',
 ]
 
 # -------------------------------------------
@@ -281,3 +283,28 @@ ASSUMPTIONS:
 def mbr_egn_open_selected_scene_directory(selected_scene):
 
     subprocess.Popen(f"explorer /select, \"{os.path.normpath(selected_scene)}\"")
+
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
+def mbr_egn_move_selected_to_old_directory(user_list, shot_path):
+
+    # _old path variable (cross OS)
+    old_path = f"{shot_path}/_old"
+
+    # If directory doesn't exists, create _old directory
+    os.makedirs(old_path, exist_ok=True)
+
+    # Move the items on the list to the _old folder
+    for file in user_list:
+
+        # Sets the source and destination variables
+        src = f"{shot_path}/{file}"
+        dst = f"{old_path}/{file}"
+
+        # Checks if the file is already on the _old folder
+        if os.path.exists(dst):
+            os.remove(dst)
+        shutil.move(src, dst)
