@@ -18,7 +18,7 @@
 
 from TOS_Pipeline.src.core.fs_utils import *
 from TOS_Pipeline.src.dcc.maya.utils.qt_helpers import *
-from TOS_Pipeline.src.dcc.maya.utils.maya_utils import mbr_util_open_file, mbr_util_save_new_scene
+from TOS_Pipeline.src.dcc.maya.utils.maya_utils import mbr_util_open_file, mbr_util_save_new_scene, mbr_util_get_scene_paths
 from TOS_Pipeline.src.dcc.maya.utils.qt_helpers import mbr_helper_message_box, mbr_helper_save_file_dialog
 
 import maya.cmds as cmds
@@ -26,6 +26,8 @@ import importlib
 import subprocess
 import os
 import shutil
+from datetime import datetime
+import json
 
 # -------------------------------------------
 #
@@ -43,6 +45,7 @@ __all__ = [
     'mbr_egn_shot_creator_run',
     'mbr_egn_open_selected_scene_directory',
     'mbr_egn_move_selected_to_old_directory',
+    'mbr_egn_create_scene_json'
 ]
 
 # -------------------------------------------
@@ -88,6 +91,100 @@ def mbr_egn_scene_saved_confirmation_message(message):
         type='information'
     )
     confirmation_msg.exec()
+
+# -------------------------------------------
+#
+#       Metadata Functions
+#
+# -------------------------------------------
+
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
+def mbr_egn_get_last_saved_date(scene_path):
+
+    last_modified_raw = datetime.fromtimestamp(os.path.getmtime(scene_path))
+    last_modified_format = last_modified_raw.strftime('%Y-%m-%d %H:%M:%S')
+
+    return last_modified_format
+
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
+def mbr_egn_get_scene_frame_range():
+
+    start_time = int(cmds.playbackOptions(q=True, minTime=True))
+    end_time = int(cmds.playbackOptions(q=True, maxTime=True))
+    scene_frame_range = f"{start_time} - {end_time}"
+
+    return scene_frame_range
+
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
+def mbr_egn_get_file_size(scene_path):
+
+    file_size_raw = os.path.getsize(scene_path) / (1024 ** 2)
+    file_size_round = round(file_size_raw, 2)
+    file_size_mb = f"{str(file_size_round)} Mb"
+
+    return file_size_mb
+
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
+def mbr_egn_get_artist_name():
+
+    artist_name = os.getlogin()
+
+    return artist_name
+
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
+def mbr_egn_create_scene_json(metadata_path):
+
+    # Get Scene paths
+    scene_full, scene_file, scene_path = mbr_util_get_scene_paths()
+
+    # Get Metadata from scene
+    last_saved_date = mbr_egn_get_last_saved_date(scene_full)
+    frame_range = mbr_egn_get_scene_frame_range()
+    file_size = mbr_egn_get_file_size(scene_full)
+    artist_name = mbr_egn_get_artist_name()
+
+    # Build Metadata string
+    data = {"Last Saved": last_saved_date, "Frame Range": frame_range, "File Size": file_size, "Artist": artist_name}
+
+    # Create the .metadata folder if it doesn't exist
+    os.makedirs(metadata_path, exist_ok=True)
+
+    # Creates the json file
+    scene_file_no_ext = os.path.splitext(scene_file)[0]
+    json_path = f"{metadata_path}/metadata_{scene_file_no_ext}.json"
+
+    with open(json_path, 'w') as file:
+        json.dump(data, file, indent=4)
+
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
+def mbr_egn_get_scene_metadata(last_saved, frame_range, file_size, artist):
+
+    pass
+
 
 # -------------------------------------------
 #
@@ -308,3 +405,4 @@ def mbr_egn_move_selected_to_old_directory(user_list, shot_path):
         if os.path.exists(dst):
             os.remove(dst)
         shutil.move(src, dst)
+

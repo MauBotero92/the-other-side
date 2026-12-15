@@ -26,8 +26,11 @@ from TOS_Pipeline.src.core.fs_utils import *
 from TOS_Pipeline.src.core.naming import *
 
 from TOS_Pipeline.src.dcc.maya.project.engine.scene_manager_engine import *
+from TOS_Pipeline.src.dcc.maya.project.engine.vc_version_engine import mbr_egn_version_up_scene
+from TOS_Pipeline.src.dcc.maya.project.engine.vc_subversion_engine import mbr_egn_subversion_up_scene
 
 import maya.cmds as cmds
+import json
 
 # -------------------------------------
 #
@@ -50,7 +53,7 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         super(tos_scene_manager_window, self).__init__(parent,
                                                        title=f"TOS Scene Manager {__VERSION__}",
                                                        width=930,
-                                                       height=1010)
+                                                       height=1080)
 
         # -------------------------------------
         #
@@ -93,6 +96,7 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         self.department_list = None
 
         self.thumbnail_label = None
+        self.generate_thumbnail_btn = None
 
         self.metadata_main_grp = None
         self.metadata_last_saved_label = None
@@ -102,6 +106,8 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
 
         self.metadata_notes_grp = None
         self.metadata_notes_label = None
+
+        self.generate_metadata_btn = None
 
         self.version_up_btn = None
         self.subversion_up_btn = None
@@ -158,9 +164,12 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         #
         # -------------------------------------
 
-        self.sequence_text_style = "QListWidget {font-size: 14px; font-weight: bold;}"
-        self.shot_number_text_style = "QListWidget {font-size: 14px; font-weight: bold;}"
-        self.department_text_style = "QListWidget {font-size: 14px; font-weight: bold; font-style: italic;}"
+        self.sequence_text_style = ("QListWidget {font-size: 14px; font-weight: bold; outline: 0;}"
+                                    "QListWidget::item:selected {background-color: #1c0029}")
+        self.shot_number_text_style = ("QListWidget {font-size: 14px; font-weight: bold; outline: 0;}"
+                                       "QListWidget::item:selected {background-color: #1c0029}")
+        self.department_text_style = ("QListWidget {font-size: 14px; font-weight: bold; font-style: italic; outline: 0;}"
+                                      "QListWidget::item:selected {background-color: #1c0029}")
 
         # -------------------------------------
         #
@@ -263,7 +272,7 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         # -------------------------------------
 
         self.thumbnail_label = wdg.QLabel('Thumbnail')
-        self.thumbnail_label.setFixedSize(275, 275)
+        self.thumbnail_label.setFixedSize(313, 313)
         self.thumbnail_label.setStyleSheet("background-color: #2b2b2b;")
         self.thumbnail_label.setScaledContents(False)
 
@@ -273,6 +282,10 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         self.thumbnail_label.setPixmap(thumbnail_pix_scaled)
         self.thumbnail_label.setAlignment(core.Qt.AlignCenter)
 
+        self.generate_thumbnail_btn = wdg.QPushButton('Generate Thumbnail')
+        self.generate_thumbnail_btn.setStyleSheet(self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.generate_thumbnail_btn.setEnabled(False)
+
         # -------------------------------------
         #
         #       Metadata Widgets
@@ -280,14 +293,14 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         # -------------------------------------
 
         self.metadata_last_saved_label = wdg.QLabel('')
-
         self.metadata_frame_range_label = wdg.QLabel('')
-
         self.metadata_file_size_label = wdg.QLabel('')
-
         self.metadata_artist_label = wdg.QLabel('')
-
         self.metadata_notes_label = wdg.QLabel('')
+
+        self.generate_metadata_btn = wdg.QPushButton('Generate Metadata')
+        self.generate_metadata_btn.setStyleSheet(self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.generate_metadata_btn.setEnabled(False)
 
         # -------------------------------------
         #
@@ -307,27 +320,27 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         self.subversion_up_btn.setFixedHeight(40)
         self.subversion_up_btn.setFixedWidth(130)
 
-        self.move_selected_to_old_btn = wdg.QPushButton('Move Selected to _old Folder')
-        self.move_selected_to_old_btn.setStyleSheet(self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
-        self.move_selected_to_old_btn.setEnabled(False)
-        self.move_selected_to_old_btn.setFixedHeight(40)
-        self.move_selected_to_old_btn.setFixedWidth(270)
-
         self.open_directory_btn = wdg.QPushButton('Open Scene Directory')
         self.open_directory_btn.setStyleSheet(self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
         self.open_directory_btn.setEnabled(False)
         self.open_directory_btn.setFixedHeight(40)
         self.open_directory_btn.setFixedWidth(270)
 
+        self.move_selected_to_old_btn = wdg.QPushButton('Move Selected to _old Folder')
+        self.move_selected_to_old_btn.setStyleSheet(self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.move_selected_to_old_btn.setEnabled(False)
+        self.move_selected_to_old_btn.setFixedHeight(40)
+        self.move_selected_to_old_btn.setFixedWidth(270)
+
         self.shot_creator_btn = wdg.QPushButton('Open Shot Creator')
         self.shot_creator_btn.setStyleSheet(self.btn_small_enabled_style.replace('font-size: 13px', 'font-size: 16px'))
-        self.shot_creator_btn.setFixedHeight(40)
+        self.shot_creator_btn.setFixedHeight(35)
         self.shot_creator_btn.setFixedWidth(270)
 
-        self.load_btn = wdg.QPushButton('LOAD SCENE')
-        self.load_btn.setStyleSheet(self.btn_disabled_style.replace('font-size: 30px', 'font-size: 35px'))
+        self.load_btn = wdg.QPushButton('LOAD\nSCENE')
+        self.load_btn.setStyleSheet(self.btn_disabled_style.replace('font-size: 30px', 'font-size: 45px'))
         self.load_btn.setEnabled(False)
-        self.load_btn.setFixedHeight(90)
+        self.load_btn.setFixedHeight(165)
         self.load_btn.setFixedWidth(270)
 
     # -------------------------------------
@@ -440,6 +453,7 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         metadata_lyt = wdg.QVBoxLayout()
 
         extra_and_load_lyt = wdg.QVBoxLayout()
+        extra_and_load_lyt.setAlignment(core.Qt.AlignTop)
 
         # -------------------------------------
         #
@@ -535,13 +549,14 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         # Metadata Layout
         metadata_lyt.addWidget(self.metadata_main_grp)
         metadata_lyt.addWidget(self.metadata_notes_grp)
+        metadata_lyt.addWidget(self.generate_metadata_btn)
 
         # Extra and Load Layout
         extra_and_load_lyt.addLayout(versioning_lyt)
-        extra_and_load_lyt.addLayout(move_selection_to_old_lyt)
         extra_and_load_lyt.addLayout(open_directory_lyt)
-        extra_and_load_lyt.addLayout(shot_creator_lyt)
+        extra_and_load_lyt.addLayout(move_selection_to_old_lyt)
         extra_and_load_lyt.addLayout(load_btn_lyt)
+        extra_and_load_lyt.addLayout(shot_creator_lyt)
 
         # ---------------------------------------------------------
         #
@@ -576,6 +591,7 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
 
         # Thumbnail Layout
         thumbnail_lyt.addWidget(self.thumbnail_label)
+        thumbnail_lyt.addWidget(self.generate_thumbnail_btn)
 
         # Metadata Layout
         metadata_last_saved_lyt.addWidget(self.metadata_last_saved_label)
@@ -586,8 +602,8 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         # Extra and Load Layout
         versioning_lyt.addWidget(self.version_up_btn)
         versioning_lyt.addWidget(self.subversion_up_btn)
-        move_selection_to_old_lyt.addWidget(self.move_selected_to_old_btn)
         open_directory_lyt.addWidget(self.open_directory_btn)
+        move_selection_to_old_lyt.addWidget(self.move_selected_to_old_btn)
         shot_creator_lyt.addWidget(self.shot_creator_btn)
         load_btn_lyt.addWidget(self.load_btn)
 
@@ -610,9 +626,13 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
 
         self.department_btn_grp.buttonClicked.connect(lambda btn: self.shot_number_list_changed())
 
-        self.shot_creator_btn.clicked.connect(mbr_egn_shot_creator_run)
-        self.move_selected_to_old_btn.clicked.connect(self.move_selected_to_old_btn_clicked)
+        self.generate_metadata_btn.clicked.connect(self.generate_metadata_btn_clicked)
+
+        self.version_up_btn.clicked.connect(self.version_up_btn_clicked)
+        self.subversion_up_btn.clicked.connect(self.subversion_up_btn_clicked)
         self.open_directory_btn.clicked.connect(self.open_directory_btn_clicked)
+        self.move_selected_to_old_btn.clicked.connect(self.move_selected_to_old_btn_clicked)
+        self.shot_creator_btn.clicked.connect(mbr_egn_shot_creator_run)
         self.load_btn.clicked.connect(self.load_btn_clicked)
 
     # -------------------------------------
@@ -699,14 +719,42 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         self.department_list.clear()
         mbr_egn_fill_list_wdg(self.sequence_list_path, self.shot_number_list)
 
-        self.move_selected_to_old_btn.setStyleSheet(self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.generate_thumbnail_btn.setStyleSheet(
+            self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.generate_thumbnail_btn.setEnabled(False)
+
+        self.generate_metadata_btn.setStyleSheet(
+            self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.generate_metadata_btn.setEnabled(False)
+
+        self.subversion_up_btn.setStyleSheet(
+            self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.subversion_up_btn.setEnabled(False)
+
+        self.version_up_btn.setStyleSheet(
+            self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.version_up_btn.setEnabled(False)
+
+        self.subversion_up_btn.setStyleSheet(
+            self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.subversion_up_btn.setEnabled(False)
+
+        self.move_selected_to_old_btn.setStyleSheet(
+            self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
         self.move_selected_to_old_btn.setEnabled(False)
 
-        self.open_directory_btn.setStyleSheet(self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.open_directory_btn.setStyleSheet(
+            self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
         self.open_directory_btn.setEnabled(False)
 
-        self.load_btn.setStyleSheet(self.btn_disabled_style.replace('font-size: 30px', 'font-size: 35px'))
+        self.load_btn.setStyleSheet(
+            self.btn_disabled_style.replace('font-size: 30px', 'font-size: 45px'))
         self.load_btn.setEnabled(False)
+
+        self.metadata_last_saved_label.setText('')
+        self.metadata_frame_range_label.setText('')
+        self.metadata_file_size_label.setText('')
+        self.metadata_artist_label.setText('')
 
     def shot_number_list_changed(self):
 
@@ -728,14 +776,38 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
             self.shot_number_list_path = f"{self.sequence_list_path}/{self.shot_number_text}/shading"
             mbr_egn_fill_list_wdg(self.shot_number_list_path, self.department_list, content='files', reverse=True)
 
-        self.move_selected_to_old_btn.setStyleSheet(self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.generate_thumbnail_btn.setStyleSheet(
+            self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.generate_thumbnail_btn.setEnabled(False)
+
+        self.generate_metadata_btn.setStyleSheet(
+            self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.generate_metadata_btn.setEnabled(False)
+
+        self.version_up_btn.setStyleSheet(
+            self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.version_up_btn.setEnabled(False)
+
+        self.subversion_up_btn.setStyleSheet(
+            self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.subversion_up_btn.setEnabled(False)
+
+        self.move_selected_to_old_btn.setStyleSheet(
+            self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
         self.move_selected_to_old_btn.setEnabled(False)
 
-        self.open_directory_btn.setStyleSheet(self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+        self.open_directory_btn.setStyleSheet(
+            self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
         self.open_directory_btn.setEnabled(False)
 
-        self.load_btn.setStyleSheet(self.btn_disabled_style.replace('font-size: 30px', 'font-size: 35px'))
+        self.load_btn.setStyleSheet(
+            self.btn_disabled_style.replace('font-size: 30px', 'font-size: 45px'))
         self.load_btn.setEnabled(False)
+
+        self.metadata_last_saved_label.setText('')
+        self.metadata_frame_range_label.setText('')
+        self.metadata_file_size_label.setText('')
+        self.metadata_artist_label.setText('')
 
     def department_list_changed(self):
 
@@ -743,31 +815,154 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
 
         if len(self.selected_items) > 1:
 
-            self.move_selected_to_old_btn.setStyleSheet(self.btn_small_enabled_style.replace('font-size: 13px', 'font-size: 16px'))
+            self.generate_thumbnail_btn.setStyleSheet(
+                self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+            self.generate_thumbnail_btn.setEnabled(False)
+
+            self.generate_metadata_btn.setStyleSheet(
+                self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+            self.generate_metadata_btn.setEnabled(False)
+
+            self.version_up_btn.setStyleSheet(
+                self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+            self.version_up_btn.setEnabled(False)
+
+            self.subversion_up_btn.setStyleSheet(
+                self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+            self.subversion_up_btn.setEnabled(False)
+
+            self.move_selected_to_old_btn.setStyleSheet(
+                self.btn_small_enabled_style.replace('font-size: 13px', 'font-size: 16px'))
             self.move_selected_to_old_btn.setEnabled(True)
 
-            self.open_directory_btn.setStyleSheet(self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+            self.open_directory_btn.setStyleSheet(
+                self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
             self.open_directory_btn.setEnabled(False)
 
-            self.load_btn.setStyleSheet(self.btn_disabled_style.replace('font-size: 30px', 'font-size: 35px'))
+            self.load_btn.setStyleSheet(
+                self.btn_disabled_style.replace('font-size: 30px', 'font-size: 45px'))
             self.load_btn.setEnabled(False)
 
         elif len(self.selected_items) == 1:
 
-            self.move_selected_to_old_btn.setStyleSheet(self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
+            self.generate_thumbnail_btn.setStyleSheet(
+                self.btn_small_enabled_style.replace('font-size: 13px', 'font-size: 16px'))
+            self.generate_thumbnail_btn.setEnabled(True)
+
+            self.generate_metadata_btn.setStyleSheet(
+                self.btn_small_enabled_style.replace('font-size: 13px', 'font-size: 16px'))
+            self.generate_metadata_btn.setEnabled(True)
+
+            self.version_up_btn.setStyleSheet(
+                self.btn_small_enabled_style.replace('font-size: 13px', 'font-size: 16px'))
+            self.version_up_btn.setEnabled(True)
+
+            self.subversion_up_btn.setStyleSheet(
+                self.btn_small_enabled_style.replace('font-size: 13px', 'font-size: 16px'))
+            self.subversion_up_btn.setEnabled(True)
+
+            self.move_selected_to_old_btn.setStyleSheet(
+                self.btn_small_disabled_style.replace('font-size: 13px', 'font-size: 16px'))
             self.move_selected_to_old_btn.setEnabled(False)
 
-            self.open_directory_btn.setStyleSheet(self.btn_small_enabled_style.replace('font-size: 13px', 'font-size: 16px'))
+            self.open_directory_btn.setStyleSheet(
+                self.btn_small_enabled_style.replace('font-size: 13px', 'font-size: 16px'))
             self.open_directory_btn.setEnabled(True)
 
-            self.load_btn.setStyleSheet(self.btn_enabled_style.replace('font-size: 30px', 'font-size: 35px'))
+            self.load_btn.setStyleSheet(
+                self.btn_enabled_style.replace('font-size: 30px', 'font-size: 45px'))
             self.load_btn.setEnabled(True)
 
-    def move_selected_to_old_btn_clicked(self):
+            # Scene variables
+            scene_file = self.department_list.currentItem().text()
+            scene_path = self.shot_number_list_path
 
+            # Creates json file with metadata in it
+            metadata_path = f"{scene_path}/.metadata"
+
+            # Load json
+            scene_file_no_ext = os.path.splitext(scene_file)[0]
+            json_path = f"{metadata_path}/metadata_{scene_file_no_ext}.json"
+
+            if os.path.isfile(json_path):
+                with open(json_path) as file:
+                    data = json.load(file)
+
+                # Set Metadata Variables
+                last_saved_date = data['Last Saved']
+                frame_range = data['Frame Range']
+                file_size = data['File Size']
+                artist = data['Artist']
+
+                # Sets the text in the metadata group
+                self.metadata_last_saved_label.setText(last_saved_date)
+                self.metadata_frame_range_label.setText(frame_range)
+                self.metadata_file_size_label.setText(file_size)
+                self.metadata_artist_label.setText(artist)
+
+            else:
+                self.metadata_last_saved_label.setText('')
+                self.metadata_frame_range_label.setText('')
+                self.metadata_file_size_label.setText('')
+                self.metadata_artist_label.setText('')
+
+    def generate_metadata_btn_clicked(self):
+
+        # Open scene file
+        cur_file = self.department_list.currentItem().text()
+        scene_path = f"{self.shot_number_list_path}/{cur_file}"
+        mbr_egn_load_scene(scene_path)
+
+        # Creates json file with metadata in it
+        scene_full, scene_file, scene_path = mbr_util_get_scene_paths()
+        metadata_path = f"{scene_path}/.metadata"
+        mbr_egn_create_scene_json(metadata_path)
+
+        # Load json
+        scene_file_no_ext = os.path.splitext(scene_file)[0]
+        json_path = f"{metadata_path}/metadata_{scene_file_no_ext}.json"
+
+        with open(json_path) as file:
+            data = json.load(file)
+
+        # Set Metadata Variables
+        last_saved_date = data['Last Saved']
+        frame_range = data['Frame Range']
+        file_size = data['File Size']
+        artist = data['Artist']
+
+        # Sets the text in the metadata group
+        self.metadata_last_saved_label.setText(last_saved_date)
+        self.metadata_frame_range_label.setText(frame_range)
+        self.metadata_file_size_label.setText(file_size)
+        self.metadata_artist_label.setText(artist)
+
+    def version_up_btn_clicked(self):
+
+        # Open scene file
+        cur_file = self.department_list.currentItem().text()
+        scene_path = f"{self.shot_number_list_path}/{cur_file}"
+        mbr_egn_load_scene(scene_path)
+
+        # Version up scene
+        mbr_egn_version_up_scene()
+
+        # Update Department List
         shot_path = self.shot_number_list_path
+        mbr_egn_fill_list_wdg(shot_path, self.department_list, content='files', reverse=True)
 
-        mbr_egn_move_selected_to_old_directory(self.selected_items, shot_path)
+    def subversion_up_btn_clicked(self):
+
+        # Open scene file
+        cur_file = self.department_list.currentItem().text()
+        scene_path = f"{self.shot_number_list_path}/{cur_file}"
+        mbr_egn_load_scene(scene_path)
+
+        # Subversion up scene
+        mbr_egn_subversion_up_scene()
+
+        # Update Department List
+        shot_path = self.shot_number_list_path
         mbr_egn_fill_list_wdg(shot_path, self.department_list, content='files', reverse=True)
 
     def open_directory_btn_clicked(self):
@@ -779,11 +974,18 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
             selected_scene_path = f"{self.shot_number_list_path}/{selected_scene_name}"
             mbr_egn_open_selected_scene_directory(selected_scene_path)
 
+    def move_selected_to_old_btn_clicked(self):
+
+        shot_path = self.shot_number_list_path
+
+        mbr_egn_move_selected_to_old_directory(self.selected_items, shot_path)
+        mbr_egn_fill_list_wdg(shot_path, self.department_list, content='files', reverse=True)
+
     def load_btn_clicked(self):
 
+        # Open scene file
         cur_file = self.department_list.currentItem().text()
         scene_path = f"{self.shot_number_list_path}/{cur_file}"
-
         mbr_egn_load_scene(scene_path)
 
 # -------------------------------------
