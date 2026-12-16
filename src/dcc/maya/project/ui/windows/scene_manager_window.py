@@ -30,6 +30,7 @@ from TOS_Pipeline.src.dcc.maya.project.engine.vc_version_engine import mbr_egn_v
 from TOS_Pipeline.src.dcc.maya.project.engine.vc_subversion_engine import mbr_egn_subversion_up_scene
 
 import maya.cmds as cmds
+import json
 
 # -------------------------------------
 #
@@ -299,7 +300,9 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         self.metadata_frame_range_label = wdg.QLabel('')
         self.metadata_file_size_label = wdg.QLabel('')
         self.metadata_artist_label = wdg.QLabel('')
-        self.metadata_notes_label = wdg.QLabel('')
+
+        self.metadata_notes_label = wdg.QLabel('N/A')
+        self.metadata_notes_label.setWordWrap(True)
 
         self.generate_metadata_btn = wdg.QPushButton('Generate Metadata')
         self.generate_metadata_btn.setStyleSheet(
@@ -493,7 +496,9 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         # Metadata Notes Group
         self.metadata_notes_grp, metadata_notes_lyt = self.group_widget(
             title='Notes',
-            layout=wdg.QHBoxLayout
+            layout=wdg.QHBoxLayout,
+            alignment=core.Qt.AlignTop,
+            margins=(10,10,10,10)
         )
 
         # -------------------------------------
@@ -607,6 +612,7 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         metadata_frame_range_lyt.addWidget(self.metadata_frame_range_label)
         metadata_file_size_lyt.addWidget(self.metadata_file_size_label)
         metadata_artist_lyt.addWidget(self.metadata_artist_label)
+        metadata_notes_lyt.addWidget(self.metadata_notes_label)
 
         # Extra and Load Layout
         versioning_lyt.addWidget(self.version_up_btn)
@@ -888,13 +894,14 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
             metadata_path = f"{scene_path}/.metadata"
 
             # Get Metadata Variables from JSON file
-            last_saved_date, frame_range, file_size, artist = mbr_egn_get_scene_metadata_from_json(scene_file, metadata_path)
+            last_saved_date, frame_range, file_size, artist, notes = mbr_egn_get_scene_metadata_from_json(scene_file, metadata_path)
 
             # Sets the text in the metadata group
             self.metadata_last_saved_label.setText(last_saved_date or 'N/A')
             self.metadata_frame_range_label.setText(frame_range or 'N/A')
             self.metadata_file_size_label.setText(file_size or 'N/A')
             self.metadata_artist_label.setText(artist or 'N/A')
+            self.metadata_notes_label.setText(notes or 'N/A')
 
     def generate_metadata_btn_clicked(self):
 
@@ -911,14 +918,35 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         # Create scene JSON
         mbr_egn_create_scene_json(metadata_path)
 
+        # Modal window prompt for notes
+        notes = self.prompt_notes('Add Note', self.metadata_notes_label.text()
+                                    if self.metadata_notes_label.text() != 'N/A' else '')
+
+        if notes is None:
+            return
+
+        # JSON Path
+        scene_file_no_ext = os.path.splitext(scene_file)[0]
+        json_path = f"{metadata_path}/metadata_{scene_file_no_ext}.json"
+
+        # Load and modify existing JSON file
+        with open(json_path, 'r', encoding='utf-8') as file:
+            data = json.load(file)
+
+        data["Notes"] = notes
+
+        with open(json_path, 'w', encoding='utf-8') as file:
+            json.dump(data, file, indent=4, ensure_ascii=False)
+
         # Get Metadata Variables from JSON file
-        last_saved_date, frame_range, file_size, artist = mbr_egn_get_scene_metadata_from_json(scene_file, metadata_path)
+        last_saved_date, frame_range, file_size, artist, notes = mbr_egn_get_scene_metadata_from_json(scene_file, metadata_path)
 
         # Sets the text in the metadata group
         self.metadata_last_saved_label.setText(last_saved_date or 'N/A')
         self.metadata_frame_range_label.setText(frame_range or 'N/A')
         self.metadata_file_size_label.setText(file_size or 'N/A')
         self.metadata_artist_label.setText(artist or 'N/A')
+        self.metadata_notes_label.setText(notes or 'N/A')
 
         if cur_scene:
             mbr_util_save_new_scene(cur_scene, replace=True)
@@ -975,6 +1003,13 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         cur_file = self.department_list.currentItem().text()
         scene_path = f"{self.shot_number_list_path}/{cur_file}"
         mbr_egn_load_scene(scene_path)
+
+    # -------------------------------------
+    #
+    #       Tool Methods
+    #
+    # -------------------------------------
+
 
 # -------------------------------------
 #

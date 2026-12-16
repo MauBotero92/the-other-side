@@ -193,3 +193,36 @@ class MBR_TOS_Base_Window(wdg.QMainWindow):
 
         grp.setLayout(lyt)
         return grp, lyt
+
+    def prompt_notes(self, title='Add Note', default=''):
+
+        # Creates modal window
+        dialog = wdg.QDialog(self)
+        dialog.setWindowTitle(title)
+        dialog.resize(400, 200)
+
+        # Creates plain text for notes
+        note_edit = wdg.QPlainTextEdit()
+        note_edit.setPlaceholderText('Type your note here...')
+        note_edit.setPlainText(default)
+
+        # Creates the button box options
+        buttons = wdg.QDialogButtonBox(
+            wdg.QDialogButtonBox.Ok | wdg.QDialogButtonBox.Cancel
+        )
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+
+        # Creates the window layout
+        layout = wdg.QVBoxLayout(dialog)
+        layout.addWidget(note_edit)
+        layout.addWidget(buttons)
+
+        # Raises the modal window, waits for the user prompt, and stores the response in a variable
+        response = dialog.exec()
+        if response != wdg.QDialog.Accepted:
+            return None
+
+        # Stores the prompt string in the text variable and returns it
+        text = note_edit.toPlainText()
+        return text if text.strip() else None

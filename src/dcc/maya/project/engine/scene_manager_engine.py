@@ -95,7 +95,46 @@ def mbr_egn_scene_saved_confirmation_message(message):
 
 # -------------------------------------------
 #
-#       Metadata Functions
+#       Engine Functions:
+#       Folder/File Browser
+#
+# -------------------------------------------
+
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
+def mbr_egn_fill_list_wdg(path, list_wdg, content='folders', reverse=False):
+
+    dir_list_all = mbr_util_list_directory_contents(path, content_type=content)
+    dir_list_filtered = sorted((d for d in dir_list_all if not d.startswith(('_', '.'))), reverse=reverse)
+
+    list_wdg.blockSignals(True)
+    mbr_helper_fill_file_list(dir_list_filtered, list_wdg)
+    list_wdg.blockSignals(False)
+
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
+def mbr_egn_fill_list_wdg_filtered(path, list_wdg, text):
+
+    text = text.lower()
+    dir_list_all = mbr_util_list_directory_contents(path, content_type='folders')
+    dir_list_filtered = sorted(
+        d for d in dir_list_all
+        if text in d.lower() and not d.startswith(('_', '.')))
+
+    list_wdg.blockSignals(True)
+    mbr_helper_fill_file_list(dir_list_filtered, list_wdg)
+    list_wdg.blockSignals(False)
+
+# -------------------------------------------
+#
+#       Engine Functions:
+#       Metadata
 #
 # -------------------------------------------
 
@@ -163,9 +202,16 @@ def mbr_egn_create_scene_json(metadata_path):
     frame_range = mbr_egn_get_scene_frame_range()
     file_size = mbr_egn_get_file_size(scene_full)
     artist_name = mbr_egn_get_artist_name()
+    notes = 'N/A'
 
     # Build Metadata string
-    data = {"Last Saved": last_saved_date, "Frame Range": frame_range, "File Size": file_size, "Artist": artist_name}
+    data = {
+        "Last Saved": last_saved_date,
+        "Frame Range": frame_range,
+        "File Size": file_size,
+        "Artist": artist_name,
+        "Notes": notes
+    }
 
     # Create the .metadata folder if it doesn't exist
     os.makedirs(metadata_path, exist_ok=True)
@@ -198,135 +244,19 @@ def mbr_egn_get_scene_metadata_from_json(scene_file, metadata_path):
         frame_range = data.get('Frame Range')
         file_size = data.get('File Size')
         artist = data.get('Artist')
+        notes = data.get('Notes')
 
-        return last_saved_date, frame_range, file_size, artist
+        return last_saved_date, frame_range, file_size, artist, notes
 
     else:
-        return None, None, None, None
+        return None, None, None, None, None
 
 # -------------------------------------------
 #
-#       Engine Functions
+#       Engine Functions:
+#       Extra and Load Buttons
 #
 # -------------------------------------------
-
-# '''
-# PURPOSE:
-# PROCEDURE:
-# ASSUMPTIONS:
-# '''
-# def mbr_egn_clean_initial_idx(obj, flag_name, combo, user_list):
-#
-#     if not getattr(obj, flag_name):
-#         return
-#     setattr(obj, flag_name, False)
-#
-#     current_index = combo.currentIndex()
-#
-#     user_list.pop(0)
-#
-#     combo.blockSignals(True)
-#     combo.clear()
-#     combo.addItems(user_list)
-#
-#     if current_index > 0:
-#         combo.setCurrentIndex(current_index - 1)
-#
-#     combo.blockSignals(False)
-
-# '''
-# PURPOSE:
-# PROCEDURE:
-# ASSUMPTIONS:
-# '''
-# def mbr_egn_fill_first_combo(path, combo):
-#
-#     lvl_01_folder_list = ['-'] + mbr_util_list_directory_contents(path, content_type='folders')
-#     combo.blockSignals(True)
-#     combo.addItems(lvl_01_folder_list)
-#     combo.blockSignals(False)
-
-# '''
-# PURPOSE:
-# PROCEDURE:
-# ASSUMPTIONS:
-# '''
-# def mbr_egn_combo_changed(combos_list, lvl_text, lvl_dir, lvl_value, file_widget):
-#
-#     if lvl_value != 3:
-#         # Preventing unwanted changes on combo boxes
-#         mbr_helper_block_signals(combos_list[lvl_value:])
-#
-#         # Clear Combos and List
-#         mbr_helper_clear_combos(combos_list[lvl_value:])
-#         file_widget.clear()
-#
-#         # Guard check if user picks '-'
-#         if lvl_text == '-':
-#             mbr_helper_set_disabled(combos_list[lvl_value:])
-#             mbr_helper_unlock_signals(combos_list[lvl_value:])
-#             return
-#
-#         # Adding folders on the next combox box
-#         lvl_dirs_sorted = mbr_util_sorted_folders_list(lvl_dir)
-#
-#         if len(lvl_dirs_sorted) > 0:
-#             mbr_helper_fill_next_combo(lvl_dirs_sorted, combos_list[lvl_value])
-#             mbr_helper_set_disabled(combos_list[lvl_value+1:])
-#
-#         # Reactivating signals on combo boxes
-#         mbr_helper_unlock_signals(combos_list[lvl_value:])
-#
-#     elif lvl_value == 3:
-#         # Preventing unwanted changes on combo boxes
-#         mbr_helper_block_signals(combos_list[lvl_value:])
-#
-#         # Clear List
-#         file_widget.clear()
-#
-#         # Guard check if user picks '-'
-#         if lvl_text == '-':
-#             mbr_helper_set_disabled(combos_list[lvl_value:])
-#             mbr_helper_unlock_signals(combos_list[lvl_value:])
-#             return
-#
-#         # Adding files on the file list
-#         lvl_files_filtered = mbr_util_filtered_file_list(lvl_dir)
-#         mbr_helper_fill_file_list(lvl_files_filtered, file_widget)
-#
-#         # Reactivating signals on combo boxes
-#         mbr_helper_unlock_signals(combos_list[lvl_value:])
-
-'''
-PURPOSE:
-PROCEDURE:
-ASSUMPTIONS:
-'''
-def mbr_egn_fill_list_wdg(path, list_wdg, content='folders', reverse=False):
-
-    dir_list_all = mbr_util_list_directory_contents(path, content_type=content)
-    dir_list_filtered = sorted((d for d in dir_list_all if not d.startswith(('_', '.'))), reverse=reverse)
-
-    list_wdg.blockSignals(True)
-    mbr_helper_fill_file_list(dir_list_filtered, list_wdg)
-    list_wdg.blockSignals(False)
-
-'''
-PURPOSE:
-PROCEDURE:
-ASSUMPTIONS:
-'''
-def mbr_egn_fill_list_wdg_filtered(path, list_wdg, text):
-
-    text = text.lower()
-    dir_list_all = mbr_util_list_directory_contents(path, content_type='folders')
-    dir_list_filtered = sorted(
-        d for d in dir_list_all
-        if text in d.lower() and not d.startswith(('_', '.')))
-
-    list_wdg.blockSignals(True)
-    mbr_helper_fill_file_list(dir_list_filtered, list_wdg)
-    list_wdg.blockSignals(False)
 
 '''
 PURPOSE:
@@ -423,4 +353,3 @@ def mbr_egn_move_selected_to_old_directory(user_list, shot_path):
         if os.path.exists(dst):
             os.remove(dst)
         shutil.move(src, dst)
-
