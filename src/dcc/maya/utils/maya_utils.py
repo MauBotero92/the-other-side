@@ -27,6 +27,7 @@ __all__ = [
     'mbr_util_get_maya_extension',
     'mbr_util_reopen_cur_file',
     'mbr_util_get_scene_paths',
+    'mbr_util_save_new_scene',
 ]
 
 # -------------------------------------
