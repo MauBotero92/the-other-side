@@ -272,6 +272,10 @@ ASSUMPTIONS:
 '''
 def mbr_egn_modify_json_notes(scene_file, metadata_path, notes):
 
+    # If notes is an empty string, don't overwrite the notes
+    if notes is None:
+        return
+
     # JSON Path
     json_path = mbr_egn_get_file_name_no_extension_for_metadata(scene_file, metadata_path, meta_type='metadata', meta_ext='json')
 

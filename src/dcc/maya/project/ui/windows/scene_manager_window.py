@@ -740,39 +740,37 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
 
     def sequence_list_changed(self):
 
+        # Signal variables
         self.sequence_text = self.sequence_list.currentItem().text()
         self.sequence_list_path = f"{self.sequences_path}/{self.sequence_text}"
 
+        # Default state
         self.department_list.clear()
         mbr_egn_fill_list_wdg(self.sequence_list_path, self.shot_number_list)
 
+        # Disable all small buttons
         for btn in self.btn_small_list:
             btn.setStyleSheet(self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
             btn.setEnabled(False)
 
+        # Disable load button
         self.load_btn.setStyleSheet(
             self.btn_disabled_style.replace(self.btn_adj[0], self.btn_adj[1]))
         self.load_btn.setEnabled(False)
 
-        self.metadata_last_saved_label.setText('')
-        self.metadata_frame_range_label.setText('')
-        self.metadata_file_size_label.setText('')
-        self.metadata_artist_label.setText('')
+        # Set Metadata
+        self.mbr_method_set_metadata()
 
         # Set thumbnail to default
-        self.thumbnail_label.setStyleSheet("background-color: #2b2b2b;")
-        self.thumbnail_label.setScaledContents(False)
-        thumbnail_icon_maya = gui.QPixmap(':/help.png')
-        thumbnail_pix_scaled = thumbnail_icon_maya.scaled(
-            25, 25, core.Qt.KeepAspectRatio, core.Qt.SmoothTransformation)
-        self.thumbnail_label.setPixmap(thumbnail_pix_scaled)
-        self.thumbnail_label.setAlignment(core.Qt.AlignCenter)
+        self.mbr_method_default_thumbnail()
 
     def shot_number_list_changed(self):
 
+        # Signal variables
         cur_department = self.department_btn_grp.checkedButton().text()
         self.shot_number_text = self.shot_number_list.currentItem().text()
 
+        # Default state
         if cur_department == 'Layout':
 
             self.shot_number_list_path = f"{self.sequence_list_path}/{self.shot_number_text}/layout"
@@ -788,71 +786,77 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
             self.shot_number_list_path = f"{self.sequence_list_path}/{self.shot_number_text}/shading"
             mbr_egn_fill_list_wdg(self.shot_number_list_path, self.department_list, content='files', reverse=True)
 
-
+        # Disable all small buttons
         for btn in self.btn_small_list:
             btn.setStyleSheet(self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
             btn.setEnabled(False)
 
+        # Disable load button
         self.load_btn.setStyleSheet(
             self.btn_disabled_style.replace(self.btn_adj[0], self.btn_adj[1]))
         self.load_btn.setEnabled(False)
 
-        self.metadata_last_saved_label.setText('')
-        self.metadata_frame_range_label.setText('')
-        self.metadata_file_size_label.setText('')
-        self.metadata_artist_label.setText('')
+        # Set Metadata
+        self.mbr_method_set_metadata()
 
         # Set thumbnail to default
-        self.thumbnail_label.setStyleSheet("background-color: #2b2b2b;")
-        self.thumbnail_label.setScaledContents(False)
-        thumbnail_icon_maya = gui.QPixmap(':/help.png')
-        thumbnail_pix_scaled = thumbnail_icon_maya.scaled(
-            25, 25, core.Qt.KeepAspectRatio, core.Qt.SmoothTransformation)
-        self.thumbnail_label.setPixmap(thumbnail_pix_scaled)
-        self.thumbnail_label.setAlignment(core.Qt.AlignCenter)
+        self.mbr_method_default_thumbnail()
 
     def department_list_changed(self):
 
+        # Signal variables
         self.selected_items = [item.text() for item in self.department_list.selectedItems()]
+        scene_file = self.department_list.currentItem().text()
+        scene_path = self.shot_number_list_path
+        metadata_path = f"{scene_path}/.metadata"
 
+        # Default state
         if len(self.selected_items) > 1:
 
+            # Disable all small buttons
             for btn in self.btn_small_list:
                 btn.setStyleSheet(self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
                 btn.setEnabled(False)
 
+            # Enable move selected to old button
             self.move_selected_to_old_btn.setStyleSheet(
                 self.btn_small_enabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
             self.move_selected_to_old_btn.setEnabled(True)
 
+            # Disable Load button
             self.load_btn.setStyleSheet(
                 self.btn_disabled_style.replace(self.btn_adj[0], self.btn_adj[1]))
             self.load_btn.setEnabled(False)
 
         elif len(self.selected_items) == 1:
 
+            # Enable all small buttons
             for btn in self.btn_small_list:
                 btn.setStyleSheet(self.btn_small_enabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
                 btn.setEnabled(True)
 
+            # Disable move selected to old button
             self.move_selected_to_old_btn.setStyleSheet(
                 self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
             self.move_selected_to_old_btn.setEnabled(False)
 
+            # Enable load button
             self.load_btn.setStyleSheet(
                 self.btn_enabled_style.replace(self.btn_adj[0], self.btn_adj[1]))
             self.load_btn.setEnabled(True)
 
-            # Scene and path variables
-            scene_file = self.department_list.currentItem().text()
-            scene_path = self.shot_number_list_path
-            metadata_path = f"{scene_path}/.metadata"
-
             # Get Metadata Variables from JSON file
-            last_saved_date, frame_range, file_size, artist, notes = mbr_egn_get_scene_metadata_from_json(scene_file, metadata_path)
+            last_saved_date, frame_range, file_size, artist, notes = (
+                mbr_egn_get_scene_metadata_from_json(scene_file, metadata_path))
 
             # Sets the text in the metadata group
-            self.mbr_method_set_metadata(last_saved_date, frame_range, file_size, artist, notes)
+            self.mbr_method_set_metadata(
+                last_saved_date=last_saved_date,
+                frame_range=frame_range,
+                file_size=file_size,
+                artist=artist,
+                notes=notes
+            )
 
             # Thumbnail Path
             cur_file = self.department_list.currentItem().text()
@@ -863,87 +867,40 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
                 cur_file, thumbnail_dir_path, meta_type='thumbnail', meta_ext='jpg')
 
             if os.path.isfile(thumbnail_file_path):
-                thumbnail_pixmap = gui.QPixmap(thumbnail_file_path)
-                self.thumbnail_label.setPixmap(
-                    thumbnail_pixmap.scaled(self.thumbnail_label.size(), core.Qt.KeepAspectRatio,
-                                            core.Qt.SmoothTransformation)
-                )
+                self.mbr_method_widget_thumbnail(thumbnail_file_path)
 
             else:
                 # Set thumbnail to default
-                self.thumbnail_label.setStyleSheet("background-color: #2b2b2b;")
-                self.thumbnail_label.setScaledContents(False)
-                thumbnail_icon_maya = gui.QPixmap(':/help.png')
-                thumbnail_pix_scaled = thumbnail_icon_maya.scaled(
-                    25, 25, core.Qt.KeepAspectRatio, core.Qt.SmoothTransformation)
-                self.thumbnail_label.setPixmap(thumbnail_pix_scaled)
-                self.thumbnail_label.setAlignment(core.Qt.AlignCenter)
+                self.mbr_method_default_thumbnail()
 
     def generate_thumbnail_btn_clicked(self):
 
         cur_file = self.department_list.currentItem().text()
         scene_fill, scene_file, scene_path = mbr_util_get_scene_paths()
 
-        if cur_file != scene_file or not scene_file:
-            scene_error = mbr_helper_message_box(
-                'Invalid Scene',
-                'ERROR: Current opened scene and scene manager selection need to match.',
-                type='critical'
-            )
-            scene_error.exec()
-            return
-
-        else:
-            # Thumbnail Path
-            thumbnail_dir_path = f"{scene_path}/.thumbnail"
-
-            # Get thumbnail path and create thumbnail folder
-            thumbnail_file_path = mbr_egn_get_thumbnail_path_and_create_folder(scene_file, thumbnail_dir_path)
-
-            # Hide NURBS curves
-            mbr_util_hide_nurbs_curves_on_camera()
-
-            # Playblast thumbnail on current frame
-            mbr_util_playblast_thumbnail_on_cur_frame(thumbnail_file_path)
-
-            # Sets the thumbnail image to the widget
-            thumbnail_pixmap = gui.QPixmap(thumbnail_file_path)
-
-            self.thumbnail_label.setPixmap(
-                thumbnail_pixmap.scaled(self.thumbnail_label.size(), core.Qt.KeepAspectRatio, core.Qt.SmoothTransformation)
-            )
+        # Set thumbnail in thumbnail label
+        self.mbr_method_set_thumbnail(cur_file, scene_file, scene_path)
 
     def generate_metadata_btn_clicked(self):
 
-        # Open scene file
+        # Scene variables
         cur_scene, _, _ = mbr_util_get_scene_paths()
         cur_file = self.department_list.currentItem().text()
         scene_path = f"{self.shot_number_list_path}/{cur_file}"
-        mbr_egn_load_scene(scene_path)
 
-        # Scene and path variables
-        scene_full, scene_file, scene_path = mbr_util_get_scene_paths()
-        metadata_path = f"{scene_path}/.metadata"
-
-        # Create scene JSON
-        mbr_egn_create_scene_json(metadata_path)
-
-        # Modal window prompt for notes
-        notes = self.prompt_notes('Add Note', self.metadata_notes_label.text()
-                                    if self.metadata_notes_label.text() != 'N/A' else '')
-
-        if notes is None:
-            return
-
-        # Modify JSON notes and get
-        mbr_egn_modify_json_notes(scene_file, metadata_path, notes)
-
-        # Get Metadata Variables from JSON file
-        last_saved_date, frame_range, file_size, artist, notes = mbr_egn_get_scene_metadata_from_json(scene_file, metadata_path)
+        # Create and edit JSON file
+        last_saved_date, frame_range, file_size, artist, notes = self.mbr_method_create_and_edit_json(scene_path)
 
         # Sets the text in the metadata group
-        self.mbr_method_set_metadata(last_saved_date, frame_range, file_size, artist, notes)
+        self.mbr_method_set_metadata(
+            last_saved_date=last_saved_date,
+            frame_range=frame_range,
+            file_size=file_size,
+            artist=artist,
+            notes=notes
+        )
 
+        # If there is an opened scene, open the original scene. If untitled, create a new untitled scene.
         if cur_scene:
             mbr_util_save_new_scene(cur_scene, replace=True)
         else:
@@ -1002,11 +959,12 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
 
     # -------------------------------------
     #
-    #       Tool Methods
+    #       Methods:
+    #       Low Level
     #
     # -------------------------------------
 
-    def mbr_method_set_metadata(self, last_saved_date, frame_range, file_size, artist, notes):
+    def mbr_method_set_metadata(self, last_saved_date=None, frame_range=None, file_size=None, artist=None, notes=None):
 
         # Sets the text in the metadata group
         self.metadata_last_saved_label.setText(last_saved_date or 'N/A')
@@ -1015,6 +973,91 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         self.metadata_artist_label.setText(artist or 'N/A')
         self.metadata_notes_label.setText(notes or 'N/A')
 
+    def mbr_method_default_thumbnail(self):
+
+        # Set thumbnail style and options
+        self.thumbnail_label.setStyleSheet("background-color: #2b2b2b;")
+        self.thumbnail_label.setScaledContents(False)
+
+        # Thumbnail icon variable
+        thumbnail_icon_maya = gui.QPixmap(':/help.png')
+
+        # Set QPixmap while keeping aspect ratio
+        thumbnail_pix_scaled = thumbnail_icon_maya.scaled(
+            25, 25, core.Qt.KeepAspectRatio, core.Qt.SmoothTransformation)
+        self.thumbnail_label.setPixmap(thumbnail_pix_scaled)
+        self.thumbnail_label.setAlignment(core.Qt.AlignCenter)
+
+    def mbr_method_widget_thumbnail(self, thumbnail_file_path):
+
+        # Sets the thumbnail image to the widget
+        thumbnail_pixmap = gui.QPixmap(thumbnail_file_path)
+
+        self.thumbnail_label.setPixmap(
+            thumbnail_pixmap.scaled(
+                self.thumbnail_label.size(), core.Qt.KeepAspectRatio, core.Qt.SmoothTransformation)
+        )
+
+    # -------------------------------------
+    #
+    #       Methods:
+    #       High Level
+    #
+    # -------------------------------------
+
+    def mbr_method_set_thumbnail(self, cur_file, scene_file, scene_path):
+
+        # Guard check if the current opened scene is different from the scene manager selection
+        if cur_file != scene_file or not scene_file:
+            scene_error = mbr_helper_message_box(
+                'Invalid Scene',
+                'ERROR: Current opened scene and scene manager selection need to match.',
+                type='critical'
+            )
+            scene_error.exec()
+            return
+
+        # If selected scene in manager and opened scene are the same, is safe to create the thumbnail
+        else:
+            # Thumbnail Path
+            thumbnail_dir_path = f"{scene_path}/.thumbnail"
+
+            # Get thumbnail path and create thumbnail folder
+            thumbnail_file_path = mbr_egn_get_thumbnail_path_and_create_folder(scene_file, thumbnail_dir_path)
+
+            # Hide NURBS curves
+            mbr_util_hide_nurbs_curves_on_camera()
+
+            # Playblast thumbnail on current frame
+            mbr_util_playblast_thumbnail_on_cur_frame(thumbnail_file_path)
+
+            # Sets the thumbnail image to the widget
+            self.mbr_method_widget_thumbnail(thumbnail_file_path)
+
+    def mbr_method_create_and_edit_json(self, scene_path):
+
+        # Open scene file
+        mbr_egn_load_scene(scene_path)
+
+        # Scene and path variables based on new opened scene
+        scene_full, scene_file, scene_path = mbr_util_get_scene_paths()
+        metadata_path = f"{scene_path}/.metadata"
+
+        # Create scene JSON
+        mbr_egn_create_scene_json(metadata_path)
+
+        # Modal window prompt for notes
+        notes = self.prompt_notes('Add Note', self.metadata_notes_label.text()
+                                    if self.metadata_notes_label.text() != 'N/A' else '')
+
+        # Modify JSON notes
+        mbr_egn_modify_json_notes(scene_file, metadata_path, notes)
+
+        # Get Metadata Variables from JSON file
+        last_saved_date, frame_range, file_size, artist, notes = (
+            mbr_egn_get_scene_metadata_from_json(scene_file, metadata_path))
+
+        return last_saved_date, frame_range, file_size, artist, notes
 
 # -------------------------------------
 #
