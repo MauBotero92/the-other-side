@@ -46,7 +46,10 @@ __all__ = [
     'mbr_egn_open_selected_scene_directory',
     'mbr_egn_move_selected_to_old_directory',
     'mbr_egn_create_scene_json',
+    'mbr_egn_get_file_name_no_extension_for_metadata',
     'mbr_egn_get_scene_metadata_from_json',
+    'mbr_egn_modify_json_notes',
+    'mbr_egn_get_thumbnail_path_and_create_folder',
 ]
 
 # -------------------------------------------
@@ -228,11 +231,22 @@ PURPOSE:
 PROCEDURE:
 ASSUMPTIONS:
 '''
+def mbr_egn_get_file_name_no_extension_for_metadata(scene_file, metadata_path, meta_type='', meta_ext = ''):
+
+    scene_file_no_ext = os.path.splitext(scene_file)[0]
+    path = f"{metadata_path}/{meta_type}_{scene_file_no_ext}.{meta_ext}"
+
+    return path
+
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
 def mbr_egn_get_scene_metadata_from_json(scene_file, metadata_path):
 
     # JSON Path
-    scene_file_no_ext = os.path.splitext(scene_file)[0]
-    json_path = f"{metadata_path}/metadata_{scene_file_no_ext}.json"
+    json_path = mbr_egn_get_file_name_no_extension_for_metadata(scene_file, metadata_path, meta_type='metadata', meta_ext='json')
 
     # If there is a JSON file on the JSON path, return metadata variables, else return None
     if os.path.isfile(json_path):
@@ -250,6 +264,48 @@ def mbr_egn_get_scene_metadata_from_json(scene_file, metadata_path):
 
     else:
         return None, None, None, None, None
+
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
+def mbr_egn_modify_json_notes(scene_file, metadata_path, notes):
+
+    # JSON Path
+    json_path = mbr_egn_get_file_name_no_extension_for_metadata(scene_file, metadata_path, meta_type='metadata', meta_ext='json')
+
+    # Load and modify existing JSON file
+    with open(json_path, 'r', encoding='utf-8') as file:
+        data = json.load(file)
+
+    data['Notes'] = notes
+
+    with open(json_path, 'w', encoding='utf-8') as file:
+        json.dump(data, file, indent=4, ensure_ascii=False)
+
+# -------------------------------------------
+#
+#       Engine Functions:
+#       Thumbnail
+#
+# -------------------------------------------
+
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
+def mbr_egn_get_thumbnail_path_and_create_folder(scene_file, thumbnail_dir_path):
+
+    # Thumbnail File String
+    thumbnail_file_path = mbr_egn_get_file_name_no_extension_for_metadata(
+        scene_file, thumbnail_dir_path, meta_type='thumbnail', meta_ext='jpg')
+
+    # Create thumbnail folder
+    os.makedirs(thumbnail_dir_path, exist_ok=True)
+
+    return thumbnail_file_path
 
 # -------------------------------------------
 #
@@ -339,7 +395,7 @@ def mbr_egn_move_selected_to_old_directory(user_list, shot_path):
     # _old path variable (cross OS)
     old_path = f"{shot_path}/_old"
 
-    # If directory doesn't exists, create _old directory
+    # If directory doesn't exist, create _old directory
     os.makedirs(old_path, exist_ok=True)
 
     # Move the items on the list to the _old folder

@@ -30,7 +30,6 @@ from TOS_Pipeline.src.dcc.maya.project.engine.vc_version_engine import mbr_egn_v
 from TOS_Pipeline.src.dcc.maya.project.engine.vc_subversion_engine import mbr_egn_subversion_up_scene
 
 import maya.cmds as cmds
-import json
 
 # -------------------------------------
 #
@@ -157,6 +156,8 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         self.department_list_path = None
 
         self.selected_items = None
+
+        self.btn_small_list = None
 
         # -------------------------------------
         #
@@ -354,6 +355,16 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         self.load_btn.setEnabled(False)
         self.load_btn.setFixedHeight(165)
         self.load_btn.setFixedWidth(270)
+
+        # Buttons Lists
+        self.btn_small_list = [
+            self.generate_thumbnail_btn,
+            self.generate_metadata_btn,
+            self.version_up_btn,
+            self.subversion_up_btn,
+            self.open_directory_btn,
+            self.move_selected_to_old_btn,
+        ]
 
     # -------------------------------------
     #
@@ -641,6 +652,7 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
 
         self.department_btn_grp.buttonClicked.connect(lambda btn: self.shot_number_list_changed())
 
+        self.generate_thumbnail_btn.clicked.connect(self.generate_thumbnail_btn_clicked)
         self.generate_metadata_btn.clicked.connect(self.generate_metadata_btn_clicked)
 
         self.version_up_btn.clicked.connect(self.version_up_btn_clicked)
@@ -734,33 +746,9 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         self.department_list.clear()
         mbr_egn_fill_list_wdg(self.sequence_list_path, self.shot_number_list)
 
-        self.generate_thumbnail_btn.setStyleSheet(
-            self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-        self.generate_thumbnail_btn.setEnabled(False)
-
-        self.generate_metadata_btn.setStyleSheet(
-            self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-        self.generate_metadata_btn.setEnabled(False)
-
-        self.subversion_up_btn.setStyleSheet(
-            self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-        self.subversion_up_btn.setEnabled(False)
-
-        self.version_up_btn.setStyleSheet(
-            self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-        self.version_up_btn.setEnabled(False)
-
-        self.subversion_up_btn.setStyleSheet(
-            self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-        self.subversion_up_btn.setEnabled(False)
-
-        self.move_selected_to_old_btn.setStyleSheet(
-            self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-        self.move_selected_to_old_btn.setEnabled(False)
-
-        self.open_directory_btn.setStyleSheet(
-            self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-        self.open_directory_btn.setEnabled(False)
+        for btn in self.btn_small_list:
+            btn.setStyleSheet(self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
+            btn.setEnabled(False)
 
         self.load_btn.setStyleSheet(
             self.btn_disabled_style.replace(self.btn_adj[0], self.btn_adj[1]))
@@ -770,6 +758,15 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         self.metadata_frame_range_label.setText('')
         self.metadata_file_size_label.setText('')
         self.metadata_artist_label.setText('')
+
+        # Set thumbnail to default
+        self.thumbnail_label.setStyleSheet("background-color: #2b2b2b;")
+        self.thumbnail_label.setScaledContents(False)
+        thumbnail_icon_maya = gui.QPixmap(':/help.png')
+        thumbnail_pix_scaled = thumbnail_icon_maya.scaled(
+            25, 25, core.Qt.KeepAspectRatio, core.Qt.SmoothTransformation)
+        self.thumbnail_label.setPixmap(thumbnail_pix_scaled)
+        self.thumbnail_label.setAlignment(core.Qt.AlignCenter)
 
     def shot_number_list_changed(self):
 
@@ -791,29 +788,10 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
             self.shot_number_list_path = f"{self.sequence_list_path}/{self.shot_number_text}/shading"
             mbr_egn_fill_list_wdg(self.shot_number_list_path, self.department_list, content='files', reverse=True)
 
-        self.generate_thumbnail_btn.setStyleSheet(
-            self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-        self.generate_thumbnail_btn.setEnabled(False)
 
-        self.generate_metadata_btn.setStyleSheet(
-            self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-        self.generate_metadata_btn.setEnabled(False)
-
-        self.version_up_btn.setStyleSheet(
-            self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-        self.version_up_btn.setEnabled(False)
-
-        self.subversion_up_btn.setStyleSheet(
-            self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-        self.subversion_up_btn.setEnabled(False)
-
-        self.move_selected_to_old_btn.setStyleSheet(
-            self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-        self.move_selected_to_old_btn.setEnabled(False)
-
-        self.open_directory_btn.setStyleSheet(
-            self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-        self.open_directory_btn.setEnabled(False)
+        for btn in self.btn_small_list:
+            btn.setStyleSheet(self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
+            btn.setEnabled(False)
 
         self.load_btn.setStyleSheet(
             self.btn_disabled_style.replace(self.btn_adj[0], self.btn_adj[1]))
@@ -824,35 +802,28 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         self.metadata_file_size_label.setText('')
         self.metadata_artist_label.setText('')
 
+        # Set thumbnail to default
+        self.thumbnail_label.setStyleSheet("background-color: #2b2b2b;")
+        self.thumbnail_label.setScaledContents(False)
+        thumbnail_icon_maya = gui.QPixmap(':/help.png')
+        thumbnail_pix_scaled = thumbnail_icon_maya.scaled(
+            25, 25, core.Qt.KeepAspectRatio, core.Qt.SmoothTransformation)
+        self.thumbnail_label.setPixmap(thumbnail_pix_scaled)
+        self.thumbnail_label.setAlignment(core.Qt.AlignCenter)
+
     def department_list_changed(self):
 
         self.selected_items = [item.text() for item in self.department_list.selectedItems()]
 
         if len(self.selected_items) > 1:
 
-            self.generate_thumbnail_btn.setStyleSheet(
-                self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-            self.generate_thumbnail_btn.setEnabled(False)
-
-            self.generate_metadata_btn.setStyleSheet(
-                self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-            self.generate_metadata_btn.setEnabled(False)
-
-            self.version_up_btn.setStyleSheet(
-                self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-            self.version_up_btn.setEnabled(False)
-
-            self.subversion_up_btn.setStyleSheet(
-                self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-            self.subversion_up_btn.setEnabled(False)
+            for btn in self.btn_small_list:
+                btn.setStyleSheet(self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
+                btn.setEnabled(False)
 
             self.move_selected_to_old_btn.setStyleSheet(
                 self.btn_small_enabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
             self.move_selected_to_old_btn.setEnabled(True)
-
-            self.open_directory_btn.setStyleSheet(
-                self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-            self.open_directory_btn.setEnabled(False)
 
             self.load_btn.setStyleSheet(
                 self.btn_disabled_style.replace(self.btn_adj[0], self.btn_adj[1]))
@@ -860,29 +831,13 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
 
         elif len(self.selected_items) == 1:
 
-            self.generate_thumbnail_btn.setStyleSheet(
-                self.btn_small_enabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-            self.generate_thumbnail_btn.setEnabled(True)
-
-            self.generate_metadata_btn.setStyleSheet(
-                self.btn_small_enabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-            self.generate_metadata_btn.setEnabled(True)
-
-            self.version_up_btn.setStyleSheet(
-                self.btn_small_enabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-            self.version_up_btn.setEnabled(True)
-
-            self.subversion_up_btn.setStyleSheet(
-                self.btn_small_enabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-            self.subversion_up_btn.setEnabled(True)
+            for btn in self.btn_small_list:
+                btn.setStyleSheet(self.btn_small_enabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
+                btn.setEnabled(True)
 
             self.move_selected_to_old_btn.setStyleSheet(
                 self.btn_small_disabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
             self.move_selected_to_old_btn.setEnabled(False)
-
-            self.open_directory_btn.setStyleSheet(
-                self.btn_small_enabled_style.replace(self.btn_small_adj[0], self.btn_small_adj[1]))
-            self.open_directory_btn.setEnabled(True)
 
             self.load_btn.setStyleSheet(
                 self.btn_enabled_style.replace(self.btn_adj[0], self.btn_adj[1]))
@@ -897,11 +852,66 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
             last_saved_date, frame_range, file_size, artist, notes = mbr_egn_get_scene_metadata_from_json(scene_file, metadata_path)
 
             # Sets the text in the metadata group
-            self.metadata_last_saved_label.setText(last_saved_date or 'N/A')
-            self.metadata_frame_range_label.setText(frame_range or 'N/A')
-            self.metadata_file_size_label.setText(file_size or 'N/A')
-            self.metadata_artist_label.setText(artist or 'N/A')
-            self.metadata_notes_label.setText(notes or 'N/A')
+            self.mbr_method_set_metadata(last_saved_date, frame_range, file_size, artist, notes)
+
+            # Thumbnail Path
+            cur_file = self.department_list.currentItem().text()
+            thumbnail_dir_path = f"{scene_path}/.thumbnail"
+
+            # Thumbnail File String
+            thumbnail_file_path = mbr_egn_get_file_name_no_extension_for_metadata(
+                cur_file, thumbnail_dir_path, meta_type='thumbnail', meta_ext='jpg')
+
+            if os.path.isfile(thumbnail_file_path):
+                thumbnail_pixmap = gui.QPixmap(thumbnail_file_path)
+                self.thumbnail_label.setPixmap(
+                    thumbnail_pixmap.scaled(self.thumbnail_label.size(), core.Qt.KeepAspectRatio,
+                                            core.Qt.SmoothTransformation)
+                )
+
+            else:
+                # Set thumbnail to default
+                self.thumbnail_label.setStyleSheet("background-color: #2b2b2b;")
+                self.thumbnail_label.setScaledContents(False)
+                thumbnail_icon_maya = gui.QPixmap(':/help.png')
+                thumbnail_pix_scaled = thumbnail_icon_maya.scaled(
+                    25, 25, core.Qt.KeepAspectRatio, core.Qt.SmoothTransformation)
+                self.thumbnail_label.setPixmap(thumbnail_pix_scaled)
+                self.thumbnail_label.setAlignment(core.Qt.AlignCenter)
+
+    def generate_thumbnail_btn_clicked(self):
+
+        cur_file = self.department_list.currentItem().text()
+        scene_fill, scene_file, scene_path = mbr_util_get_scene_paths()
+
+        if cur_file != scene_file or not scene_file:
+            scene_error = mbr_helper_message_box(
+                'Invalid Scene',
+                'ERROR: Current opened scene and scene manager selection need to match.',
+                type='critical'
+            )
+            scene_error.exec()
+            return
+
+        else:
+            # Thumbnail Path
+            thumbnail_dir_path = f"{scene_path}/.thumbnail"
+
+            # Get thumbnail path and create thumbnail folder
+            thumbnail_file_path = mbr_egn_get_thumbnail_path_and_create_folder(scene_file, thumbnail_dir_path)
+
+            # Hide NURBS curves
+            mbr_util_hide_nurbs_curves_on_camera()
+
+            # Playblast thumbnail on current frame
+            mbr_util_playblast_thumbnail_on_cur_frame(thumbnail_file_path)
+
+            # Sets the thumbnail image to the widget
+            thumbnail_pixmap = gui.QPixmap(thumbnail_file_path)
+
+            self.thumbnail_label.setPixmap(
+                thumbnail_pixmap.scaled(self.thumbnail_label.size(), core.Qt.KeepAspectRatio, core.Qt.SmoothTransformation)
+            )
 
     def generate_metadata_btn_clicked(self):
 
@@ -925,28 +935,14 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
         if notes is None:
             return
 
-        # JSON Path
-        scene_file_no_ext = os.path.splitext(scene_file)[0]
-        json_path = f"{metadata_path}/metadata_{scene_file_no_ext}.json"
-
-        # Load and modify existing JSON file
-        with open(json_path, 'r', encoding='utf-8') as file:
-            data = json.load(file)
-
-        data["Notes"] = notes
-
-        with open(json_path, 'w', encoding='utf-8') as file:
-            json.dump(data, file, indent=4, ensure_ascii=False)
+        # Modify JSON notes and get
+        mbr_egn_modify_json_notes(scene_file, metadata_path, notes)
 
         # Get Metadata Variables from JSON file
         last_saved_date, frame_range, file_size, artist, notes = mbr_egn_get_scene_metadata_from_json(scene_file, metadata_path)
 
         # Sets the text in the metadata group
-        self.metadata_last_saved_label.setText(last_saved_date or 'N/A')
-        self.metadata_frame_range_label.setText(frame_range or 'N/A')
-        self.metadata_file_size_label.setText(file_size or 'N/A')
-        self.metadata_artist_label.setText(artist or 'N/A')
-        self.metadata_notes_label.setText(notes or 'N/A')
+        self.mbr_method_set_metadata(last_saved_date, frame_range, file_size, artist, notes)
 
         if cur_scene:
             mbr_util_save_new_scene(cur_scene, replace=True)
@@ -1009,6 +1005,15 @@ class tos_scene_manager_window(MBR_TOS_Base_Window):
     #       Tool Methods
     #
     # -------------------------------------
+
+    def mbr_method_set_metadata(self, last_saved_date, frame_range, file_size, artist, notes):
+
+        # Sets the text in the metadata group
+        self.metadata_last_saved_label.setText(last_saved_date or 'N/A')
+        self.metadata_frame_range_label.setText(frame_range or 'N/A')
+        self.metadata_file_size_label.setText(file_size or 'N/A')
+        self.metadata_artist_label.setText(artist or 'N/A')
+        self.metadata_notes_label.setText(notes or 'N/A')
 
 
 # -------------------------------------

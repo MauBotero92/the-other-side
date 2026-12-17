@@ -4,6 +4,8 @@
 #
 # -------------------------------------
 
+from TOS_Pipeline.src.dcc.maya.utils.qt_helpers import mbr_helper_message_box
+
 import maya.cmds as cmds
 import maya.mel as mel
 import os
@@ -28,6 +30,8 @@ __all__ = [
     'mbr_util_reopen_cur_file',
     'mbr_util_get_scene_paths',
     'mbr_util_save_new_scene',
+    'mbr_util_hide_nurbs_curves_on_camera',
+    'mbr_util_playblast_thumbnail_on_cur_frame',
 ]
 
 # -------------------------------------
@@ -254,3 +258,52 @@ def mbr_util_save_new_scene(scene_path, replace=True):
         # Come back to old scene
         cmds.file(rename=scene_full_name)
         cmds.file(save=True, force=True, type='mayaAscii')
+
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
+def mbr_util_hide_nurbs_curves_on_camera():
+
+    # Get active panel
+    active_panel = cmds.getPanel(withFocus=True)
+
+    # Guard check against no active panel
+    if not active_panel or cmds.getPanel(typeOf=active_panel) != 'modelPanel':
+        error_panel = mbr_helper_message_box(
+            'No Active Viewport',
+            'ERROR: Please set an active viewport',
+            type='critical'
+        )
+        error_panel.exec()
+
+    # Get active camera
+    active_camera = cmds.modelPanel(active_panel, q=True, camera=True)
+
+    # Look through defined camera
+    cmds.lookThru(active_panel, active_camera)
+
+    # Hide NURBS Curves
+    cmds.modelEditor(active_panel, edit=True, nurbsCurves=False)
+
+'''
+PURPOSE:
+PROCEDURE:
+ASSUMPTIONS:
+'''
+def mbr_util_playblast_thumbnail_on_cur_frame(thumbnail_file_path):
+
+    cur_frame = cmds.currentTime(q=True)
+
+    cmds.playblast(
+        startTime=cur_frame,
+        endTime=cur_frame,
+        format="image",
+        compression='jpg',
+        completeFilename=thumbnail_file_path,
+        widthHeight=(1000, 1000),
+        percent=100,
+        viewer=False,
+        forceOverwrite=True,
+    )
